@@ -14,6 +14,7 @@ import {validateContinuation} from './continuation.mjs';
 import {coordinateCheck} from '../../../web/src/company-access/identity-audit.js';
 import {prepareReachAreas,reachMemberships} from '../../../web/src/company-access/model.js';
 import {normalizeSearch} from '../../../web/src/company-access/aliases.js';
+import {validateDocket,passInvestigation} from './external-pass.mjs';
 const read=async p=>JSON.parse(await fs.readFile(p,'utf8'));
 const assert=(ok,reason)=>{if(!ok)throw Error(reason);};
 const same=(a,b,reason)=>assert(stable(a)===stable(b),reason);
@@ -28,7 +29,7 @@ export function recheckReasons(report,row,evidence,checks){
  if(!evidence)return [...reasons].sort();
  assert(evidence.poi_id===report.amap_poi_id&&evidence.raw_sha256===report.raw_sha256&&evidence.company_name===row.company_name&&evidence.address===row.address,'EVIDENCE_BINDING_MISMATCH');
  assert(['recover','hold'].includes(evidence.outcome)&&evidence.explanation?.trim()&&/^\d{4}-\d{2}-\d{2}$/.test(evidence.checked_at),'INVALID_EVIDENCE');
- assert(Array.isArray(evidence.sources)&&evidence.sources.length>0,'EVIDENCE_SOURCES_REQUIRED');
+ assert(Array.isArray(evidence.sources)&&(evidence.sources.length>0 || (evidence.outcome==='hold' && evidence.query?.trim() && evidence.stop?.reopen_if)),'EVIDENCE_SOURCES_REQUIRED');
  for(const s of evidence.sources){const u=new URL(s.url);assert(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password&&s.fact?.trim()&&s.title?.trim(),'INVALID_EVIDENCE_SOURCE');}
  if(evidence.outcome==='hold'){for(const r of evidence.additional_reasons||[])reasons.add(r);return [...reasons].sort();}
  assert(evidence.identity_supported===true&&evidence.office_use_supported===true&&evidence.address_match===true&&evidence.coordinate_action==='unchanged','INSUFFICIENT_RECOVERY_EVIDENCE');
@@ -73,7 +74,10 @@ export async function recheckQuarantine(base,pack){
  const history=await read(path.join(base,'audit/review-history.json')),rows=history.batches.flatMap(b=>b.rows.map(i=>i.row));
  const ledger=new Map(baseline.decisions.map(d=>[d.amap_poi_id,d])),rowById=new Map(rows.map(r=>[r.amap_poi_id,r]));
  assert(ledger.size===baseline.decisions.length&&rowById.size===rows.length,'DUPLICATE_LEDGER_ID');
- assert(pack.version==='quarantine-evidence-v1'&&pack.base_inventory_sha256===sha256(stable(baseline.artifacts.offices)),'EVIDENCE_BASELINE_MISMATCH');
+ const complete=pack.version==='external-evidence-pass-v2';
+ if(complete)validateDocket(held,pack);
+ const carried=new Map((pack.carried||[]).map(e=>[e.poi_id,e]));
+ assert((complete||pack.version==='quarantine-evidence-v1')&&pack.base_inventory_sha256===sha256(stable(baseline.artifacts.offices)),'EVIDENCE_BASELINE_MISMATCH');
  assert(pack.human_ledger_sha256===sha256(stable(baseline.decisions)),'HUMAN_LEDGER_CHANGED');
  const evidence=new Map(pack.records.map(e=>[e.poi_id,e]));assert(evidence.size===pack.records.length,'DUPLICATE_EVIDENCE_ID');
  for(const id of evidence.keys())assert(held.some(r=>r.amap_poi_id===id),'EVIDENCE_OUTSIDE_QUARANTINE');
@@ -103,7 +107,7 @@ export async function recheckQuarantine(base,pack){
   // No evidence entry is not a recovery. Every recovery needs positive identity,
   // physical office use and address support, not merely absence of bad keywords.
   const eligible=e?.outcome==='recover'&&!reason_codes.length;
-  const investigation={checked_at:pack.checked_at,scope:e?'original_snapshot_and_public_sources':'original_snapshot_coordinates_reach_and_duplicate_checks',explanation:e?.explanation||'原始POI及坐标、精确可达圈已复核；现有证据仍不能解除以下问题。保持人工Accept，暂不上图。',sources:e?.sources||[],remaining_reasons:reason_codes,prior_reasons:r.reason_codes};
+  const investigation=complete?passInvestigation(r,e,carried.get(r.amap_poi_id),reason_codes,pack):{checked_at:pack.checked_at,scope:e?'original_snapshot_and_public_sources':'original_snapshot_coordinates_reach_and_duplicate_checks',explanation:e?.explanation||'原始POI及坐标、精确可达圈已复核；现有证据仍不能解除以下问题。保持人工Accept，暂不上图。',sources:e?.sources||[],remaining_reasons:reason_codes,prior_reasons:r.reason_codes};
   reports.push({...r,checks,investigation,reason_codes,validation_status:eligible?'eligible':'quarantined'});
   if(eligible)newRecords.push({...c.raw,source_evidence:{...c.raw.source_evidence,reviewed:true,description:`Human-reviewed mapped office; original reviewer ${d.reviewer}. Independent source-backed recheck ${pack.checked_at}; evidence ${sha256(stable(e))}.`}});
  }
@@ -120,7 +124,8 @@ export async function recheckQuarantine(base,pack){
  const byId=new Map(reports.map(r=>[r.amap_poi_id,r])),decisions=baseline.decisions.map(d=>{const r=byId.get(d.amap_poi_id);return r?{...d,validation_status:r.validation_status,validation_reasons:r.reason_codes,investigation:r.investigation}:d;});
  const human=d=>{const {validation_status,validation_reasons,investigation,...original}=d;return original;};same(decisions.map(human),baseline.decisions.map(human),'HUMAN_DECISIONS_CHANGED');
  const coverage=coverageComparison(baseline.artifacts.offices,artifacts.offices,reports),remaining=reports.filter(r=>r.validation_status==='quarantined');
- const summary={checked_at:pack.checked_at,prior_offices:baseline.artifacts.offices.features.length,final_offices:artifacts.offices.features.length,recovered:reports.length-remaining.length,investigated:reports.length,remaining_quarantined:remaining.length,public_source_investigated:pack.records.length,new_api_requests:0,duplicates_collapsed:0,history_records:decisions.length,reach_counts:coverage.reach_after,newly_occupied_cells:coverage.newly_occupied_cells,remaining_reason_counts:counts(remaining.flatMap(r=>r.reason_codes)),source_hashes:snapshots.map(s=>sha256(stable(s))).sort(),confidence:'reviewed mapped office; unchanged coordinates; no upgrade to verified',evidence_pack_sha256:sha256(stable(pack))};
+ if(complete)for(const r of remaining)assert(r.investigation.stop,'MISSING_FINAL_BLOCKER:'+r.amap_poi_id);
+ const summary={...(complete?{new_external_lookups:pack.records.length,with_cited_sources:pack.records.filter(e=>e.sources.length).length,carried_investigations:carried.size,blockers:counts(remaining.map(r=>r.investigation.stop.blocker)),followup:counts(remaining.map(r=>r.investigation.stop.followup)),unoccupied_cells_with_holds:coverage.cells.filter(c=>!c.approved_after&&c.quarantined).length}:{}),checked_at:pack.checked_at,prior_offices:baseline.artifacts.offices.features.length,final_offices:artifacts.offices.features.length,recovered:reports.length-remaining.length,investigated:reports.length,remaining_quarantined:remaining.length,public_source_investigated:pack.records.length,new_api_requests:0,duplicates_collapsed:0,history_records:decisions.length,reach_counts:coverage.reach_after,newly_occupied_cells:coverage.newly_occupied_cells,remaining_reason_counts:counts(remaining.flatMap(r=>r.reason_codes)),source_hashes:snapshots.map(s=>sha256(stable(s))).sort(),confidence:'reviewed mapped office; unchanged coordinates; no upgrade to verified',evidence_pack_sha256:sha256(stable(pack))};
  return {baseline,artifacts,envelope,decisions,reports,summary,coverage,originalReports};
 }
 export async function releaseRecheck(base,packFile,output){
@@ -129,7 +134,11 @@ export async function releaseRecheck(base,packFile,output){
  await fs.mkdir(output);await fs.cp(base,output,{recursive:true});
  const write=(p,v)=>fs.writeFile(path.join(output,p),stable(v)+'\n');
  for(const [key,name]of Object.entries(artifactNames))await write(path.join(['audit','rejected','review'].includes(key)?'audit':'frontend',name),r.artifacts[key]);
- await fs.mkdir(path.join(output,'audit/previous-validation'));for(const name of ['human-review.json','individual-validation.json','inventory-validation-report.json','quarantined-accepts.json','review-history.json'])await fs.copyFile(path.join(base,'audit',name),path.join(output,'audit/previous-validation',name));
+ // Append, never replace the prior release's validation trail.
+ const archive=path.join(output,'audit','previous-validation',pack.base_inventory_sha256);
+ await fs.mkdir(path.dirname(archive),{recursive:true});await fs.mkdir(archive);
+ for(const name of await fs.readdir(path.join(base,'audit'),{withFileTypes:true}))if(name.isFile())
+   await fs.copyFile(path.join(base,'audit',name.name),path.join(archive,name.name));
  const byId=new Map(r.reports.map(x=>[x.amap_poi_id,x])),all=r.originalReports.map(x=>byId.get(x.amap_poi_id)||x);
  await write('approved/raw-input.json',r.envelope);await write('audit/human-review.json',{decisions:r.decisions});await write('audit/individual-validation.json',all);await write('audit/quarantined-accepts.json',r.reports.filter(x=>x.validation_status==='quarantined'));
  // Do not retain an obsolete CSV with old quarantine statuses.

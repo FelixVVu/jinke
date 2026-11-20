@@ -88,6 +88,10 @@ function details(){
   if(!i){root.append(text('h2','选择候选'));return;}
   root.append(text('p',GROUPS[i.triage.group]),text('h2',i.row.company_name),text('p',i.triage.explanation));
   if(i.investigation){root.append(text('h3','独立证据复核'),text('p',i.investigation.explanation));for(const source of i.investigation.sources||[]){root.append(text('p',source.fact));evidenceLink(root,source.title,source.url);}}
+  if(i.investigation?.stop){
+    const stop=i.investigation.stop;
+    root.append(text('h3',stop.label));if(stop.detail!==i.investigation.explanation)root.append(text('p',stop.detail));root.append(text('p',(stop.followup==='archive'?'归档，不再常规复查。':'等待特定新资料，不再重复检索。')+' 重启条件：'+stop.reopen_if));
+  }
   if(i.validation_status==='quarantined')root.append(text('h3','人工接受已保留；校验隔离，未进入办公室地图'),text('p',(i.validation_reasons||[]).join(' / ')));
   const audit=identityAudits[i.row.amap_poi_id];
   if(audit){const box=text('section','');box.className='evidence-card';box.append(text('h3',audit.entity),text('p',audit.kind),text('p',audit.official_address?`官方地址：${audit.official_address}`:'尚无精确办公室定位证据'),text('p',audit.flags.join(' / ')),text('p',audit.note));
@@ -98,6 +102,7 @@ function details(){
   if(priorityEvidence){const priorityCard=text('section','');priorityCard.className='evidence-card';priorityCard.append(text('h3','重点公司 · 位置核实'),text('p',priorityEvidence.finding),text('p',priorityEvidence.action));for(const s of priorityEvidence.sources)evidenceLink(priorityCard,`${s.title} · 查阅 ${s.checked_at}`,s.url);root.append(priorityCard);}
   const e=i.triage.public_evidence,card=text('section','');card.className='evidence-card';
   card.append(text('h3',e?'公开资料与判断范围':'证据范围：AMap POI'),text('p',e?e.summary:'本条未逐条核实外部公开资料。名称、地址和类别的一致性只能形成审核建议。'));
+  if(!e&&i.investigation)card.replaceChildren(text('h3','原始筛选依据：AMap POI'),text('p','最新独立调查及其局限见上方；原始自动建议不代表已核实。'));
   if(e){card.append(text('p',e.limitations));for(const s of e.sources)evidenceLink(card,`${s.title} · 查阅 ${s.checked_at}`,s.url);}
   if(i.triage.seed_flags.length)card.append(text('small',`附件原始标记：${i.triage.seed_flags.join(' / ')}（仅供审计，未当作人工决定）`));root.append(card);
   if(i.evidence?.recovery)root.append(text('p',`发现链：原缓存恢复 · ${i.evidence.recovery.original_exclusions.join(' / ')}。原查询和快照指纹保留在离线审计中。`));
@@ -156,7 +161,7 @@ try{
   try{const r=await fetch('data/company-access-review/continuation-review-bundle.json');if(r.ok){const incoming=await r.json(),next=appendDiscovery(bundle,incoming,historyBundle,session,currentPack);load(next.bundle,next.pack,next.session,incoming.batches[0].id);}}catch(error){status(`续采批次未加载：${error.message}；原数据保持不变。`);}
   try{const r=await fetch('data/company-access-review/coverage-diagnostics.json');if(r.ok){const report=await r.json();renderCoveragePanel($('coverageContent'),report,feature=>{selectedCell=feature;group='all';$('queue').value='all';sampleKeys=null;priority=false;page=0;render();if(map&&feature){const [w,s,e,n]=feature.properties.bbox_wgs84;map.fitBounds([[w,s],[e,n]],{padding:30});}});$('coveragePanel').hidden=false;}}catch{status('覆盖诊断暂不可用；审核决定保持不变。');}
   try{const r=await fetch('data/company-access-review/targeted-readiness.json');if(r.ok)showTargeted(await r.json());}catch{status('定向采集诊断暂不可用；原有候选与决定保持不变。');}
-  try{const r=await fetch('data/company-access-review/inventory-validation-report.json');if(r.ok){const report=await r.json();const notice=text('p',`导入校验：${report.final_offices} 家办公室；${report.human_accepts} 条新人工接受中 ${report.incorporated_accepts} 条已导入、${report.quarantined_accepts} 条隔离。人工决定完整保留，隔离记录未上图。`);notice.className='evidence-card';document.body.prepend(notice);if(report.recheck){const q=report.recheck;notice.textContent+=` 本轮复核 ${q.investigated} 条，补入 ${q.recovered} 家；${q.public_source_investigated} 条有定向公开来源调查，其余完成原始快照、坐标、可达圈和重复检查。无需重复批量审核。`;}}}catch{}
+  try{const r=await fetch('data/company-access-review/inventory-validation-report.json');if(r.ok){const report=await r.json();const notice=text('p',`导入校验：${report.final_offices} 家办公室；${report.human_accepts} 条新人工接受中 ${report.incorporated_accepts} 条已导入、${report.quarantined_accepts} 条隔离。人工决定完整保留，隔离记录未上图。`);notice.className='evidence-card';document.body.prepend(notice);if(report.recheck){const q=report.recheck;if(q.new_external_lookups!==undefined)notice.textContent+=` 本轮新增定向检索 ${q.new_external_lookups} 条；沿用 ${q.carried_investigations} 条已有调查，补入 ${q.recovered} 家。仍隔离的记录中，${q.followup.archive} 条已归档，${q.followup.await_specific_evidence} 条等待特定新证据。无需重新审核。`;else notice.textContent+=` 本轮复核 ${q.investigated} 条，补入 ${q.recovered} 家；${q.public_source_investigated} 条有定向公开来源调查，其余完成原始快照、坐标、可达圈和重复检查。无需重复批量审核。`;}}}catch{}
   focusLinkedCandidate();
   try { if(globalThis.maplibregl){map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',center:[121.604,31.205],zoom:12});map.on('load',()=>{map.addSource('candidates',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'candidate-points',type:'circle',source:'candidates',paint:{'circle-radius':['case',['get','selected'],10,6],'circle-color':['match',['get','status'],'accept','#285a50','reject','#888','needs_review','#b57c24','#bd3f55'],'circle-stroke-color':'#fff','circle-stroke-width':2}});ready=true;mapData();focusLinkedCandidate();});map.on('click','candidate-points',e=>{if(e.features?.[0])select(e.features[0].properties.key);});}
   else status('地图暂不可用；列表、证据和审核导出仍可使用。');
