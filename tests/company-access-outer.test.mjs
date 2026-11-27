@@ -76,3 +76,26 @@ test('crash reservation is spent and cannot be replayed; cross-cell outage stops
  assert.equal(snapshot.attempts.filter(a=>a.query_id===id).length,1);assert.equal(snapshot.execution.stop_reason,'AMAP_CONNECTIVITY_STOP');assert.equal(snapshot.attempts.length,5);
  const again=await acquireOuter({env,areas,previous:snapshot,sleep,fetchFn:()=>assert.fail('open circuit must block')});assert.equal(again.execution.api_requests_this_execution,0);
 });
+
+import {applyInvestigation} from '../scripts/company-access/discovery/outer-review.mjs';
+import {secondPass,triageItems,confirmGroup} from '../web/src/company-access/review-triage.js';
+test('final evidence pack preserves assertions, locks and pending decisions; batch accept requires cited evidence and human confirmation',()=>{
+ const s=initial(),q=plan.queries[0],pt=sample(plan.cells.find(c=>c.id===q.cell_id));
+ log(s,q,[poi('A','模拟软件科技有限公司',pt),poi('B','示例工程科技有限公司',pt),poi('C','模拟库房',pt)]);
+ const {bundle}=outerReport(s,areas),rows=bundle.batches[0].rows;
+ const ds=rows.map(i=>({poi_id:i.row.amap_poi_id,company_name:i.row.company_name,address:i.row.address,queries:[{query:'synthetic',results:1}],shared_pin_count:3,
+  sources:i.row.amap_poi_id==='A'?[{title:'Synthetic company contact',url:'https://example.org/office',checked_at:date}]:[],summary:'Synthetic research',assessment:{A:'office_address_match',B:'no_corroboration',C:'poi_non_office'}[i.row.amap_poi_id]}));
+ const updated=applyInvestigation(bundle,ds);assert.deepEqual(updated.batches[0].rows.map(i=>i.row),rows.map(i=>i.row));
+ assert.deepEqual(updated.discovery_report.groups,{trusted:1,exception:1,exclude:1});
+ assert.throws(()=>applyInvestigation(bundle,ds.slice(1)),/Incomplete/);assert.throws(()=>applyInvestigation(bundle,ds.map(d=>({...d,address:'swapped'}))),/mismatch/);
+ assert.throws(()=>applyInvestigation(bundle,ds.map(d=>({...d,sources:[]}))),/citation/);
+ const h={schema_version:1,bundle_id:'h',batches:[{id:'old',columns:[],rows:[{key:'old:X',row:{amap_poi_id:'X',review_status:'reject'},locked:true}]}]},n=appendDiscovery(h,updated,h,createSession(h)),r=n.bundle.batches.flatMap(b=>b.rows),items=triageItems(r,n.pack.evidence,n.pack.seeds);
+ n.session.reviewer='Synthetic reviewer';assert.throws(()=>confirmGroup(n.bundle,n.session,items,'trusted',{}));
+ const confirmed=confirmGroup(n.bundle,n.session,items,'trusted',{confirmed:true});assert.deepEqual(Object.values(confirmed.decisions).map(d=>d.status).sort(),['accept','pending','pending','reject']);
+ assert.throws(()=>appendDiscovery(n.bundle,bundle,h,n.session,n.pack),/证据复核/);
+});
+test('a source address cannot override a wrong marker, prior duplicate or access gate',()=>{
+ const row={amap_typecode:'170200',company_name:'模拟科技有限公司',address:'东路123号大厦8楼',longitude_wgs84:121.5,latitude_wgs84:31.2};
+ const context={evidence:{assessment:'office_address_match'},seed_flags:['TARGETED_PRECISION_V1','OUTER_REACH_V1','OUTER_EVIDENCE_PASS']};
+ for(const patch of [{address:'东路与西路交叉口'},{company_name:'模拟科技有限公司北门'},{possible_duplicate:true}])assert.notEqual(secondPass({...row,...patch},context).group,'trusted');
+});

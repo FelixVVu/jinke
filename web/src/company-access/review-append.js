@@ -33,6 +33,11 @@ export function appendPending(current,incoming,history,session,pack=null){
 // A single downloadable bundle can carry its validated suggestion pack. This
 // changes neither provider assertions nor human decisions and needs no CSV.
 export function appendDiscovery(current,incoming,history,session,pack=null){
+  // Reopening the original acquisition artifact must not downgrade a published evidence pass.
+  if(pack&&incoming.second_pass){
+    const protectedIds=new Set(pack.seeds.filter(s=>s.flags.includes('OUTER_EVIDENCE_PASS')).map(s=>s.poi_id));
+    if(incoming.second_pass.seeds.some(s=>protectedIds.has(s.poi_id)&&!s.flags.includes('OUTER_EVIDENCE_PASS')))throw Error('此批次已有证据复核；请使用已载入的审核分组。');
+  }
   if(incoming.second_pass)validateSecondPass(incoming,incoming.second_pass);
   const next=appendPending(current,incoming,history,session,pack);
   if(incoming.second_pass){

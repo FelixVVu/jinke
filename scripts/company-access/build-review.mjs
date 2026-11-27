@@ -75,6 +75,16 @@ let searchBundle=history;
 if(process.argv[3])searchBundle=attachReviewHistory(JSON.parse(await readFile(join(target,'pending-review-bundle.json'),'utf8')),history);
 if(process.argv[5])searchBundle=appendPending(searchBundle,JSON.parse(await readFile(join(target,'targeted-review-bundle.json'),'utf8')),history,createSession(searchBundle)).bundle;
 if(process.argv[6])searchBundle=appendDiscovery(searchBundle,JSON.parse(await readFile(join(target,'continuation-review-bundle.json'),'utf8')),history,createSession(searchBundle)).bundle;
+if(process.env.JINKE_OUTER_REVIEW_INPUT){
+  if(artifacts.offices.features.length!==453||process.argv[3])throw Error('Pinned v22 baseline required');
+  const {loadOuterReview}=await import('./discovery/outer-review.mjs');
+  const outer=await loadOuterReview(resolve(process.env.JINKE_OUTER_REVIEW_INPUT),areas);
+  const next=appendDiscovery(history,outer,history,createSession(history));
+  if(next.bundle.batches.flatMap(b=>b.rows).filter(i=>i.locked).length!==1274)throw Error('Incomplete locked history');
+  await writeFile(join(target,'outer-review-bundle.json'),JSON.stringify(outer));
+  await writeFile(join(target,'targeted-readiness.json'),JSON.stringify(outer.discovery_report));
+  searchBundle=next.bundle;
+}
 await writeFile(join(target,'candidate-search.json'),JSON.stringify(candidateSearchRecords(searchBundle,areas)));
 let html=await readFile('dist-review/index.html','utf8');html=html.replace('<head>','<head>\n<meta name="jinke-company-review" content="approved-pilots">');await writeFile('dist-review/index.html',html);
 console.log(`Review build ready: ${artifacts.offices.features.length} canonical offices; no raw evidence copied.`);

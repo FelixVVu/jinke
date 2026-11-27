@@ -4,6 +4,7 @@ import {providerTypes,corporateType,companyType,mixedCommercialType} from './pro
 export const TRIAGE_VERSION='company-review-triage-v3';
 export const GROUPS={trusted:'可信候选',exception:'重点核实',exclude:'建议排除',history:'历史锁定',all:'全部记录'};
 export const REASONS={
+  REGISTERED_ONLY:'注册或备案地址尚不能证明办公用途',IDENTITY_ONLY:'主体可识别，但缺少该点的办公依据',NO_OFFICE_SOURCE:'POI虽具体，尚无独立的办公地址佐证',
   DUPLICATE_OR_CONFLICT:'存在重复或来源冲突，不能批量接受',PRIOR_SOURCE_CHANGED:'历史来源字段有变化',PRIOR_INVENTORY_MATCH:'与历史已接受办公室名称、地址一致',
   SAME_NAME_MULTIPLE_POIS:'同名多个 POI，须区分不同办公室与重复点',UNCERTAIN_LOCATION:'坐标或位置不明确',STALE_OR_UNCERTAIN:'存在过期、搬迁或不确定提示',
   PROJECT_SITE:'施工项目部／工地，不是稳定公司办公室',ONSITE_PROPERTY:'小区物业服务点／管理处，不是企业总部办公室',STORE_OR_SERVICE:'名称明确指向门店或到店服务',
@@ -43,6 +44,22 @@ export function secondPass(row,context={}){
   if(['PRIOR_SOURCE_CHANGED','PRIOR_INVENTORY_MATCH'].includes(context.prior_reason))return result('exception',context.prior_reason);
   if(context.same_name_multiple&&!context.seed_flags?.includes('TARGETED_PRECISION_V1'))return result('exception','SAME_NAME_MULTIPLE_POIS');
   if(!row.longitude_wgs84||!row.latitude_wgs84||!Number.isFinite(+row.longitude_wgs84)||!Number.isFinite(+row.latitude_wgs84))return result('exception','UNCERTAIN_LOCATION');
+  if(context.seed_flags?.includes('OUTER_EVIDENCE_PASS')){
+    if(context.same_name_multiple)return result('exception','SAME_NAME_MULTIPLE_POIS');
+    if(context.seed_flags.includes('OUTER_FACILITY')||evidence?.assessment==='non_office_place')return result('exclude','PLACE_NOT_COMPANY');
+    if(evidence?.assessment==='manufacturing_only')return result('exclude','FACTORY_SITE');
+    if(evidence?.assessment==='office_address_match'){
+      const underlying=secondPass(row,{...context,evidence:null,seed_flags:context.seed_flags.filter(f=>f!=='OUTER_EVIDENCE_PASS')});
+      if(address.vague||!address.core.trim())return result('exception','VAGUE_ADDRESS');
+      if(underlying.group==='exclude'||['BUILDING_NOT_OFFICE','STALE_OR_UNCERTAIN','MIXED_SITE_LOCATION','MIXED_PROVIDER_CATEGORY'].includes(underlying.reason))
+        return result('exception',underlying.reason);
+      return result('trusted','PUBLIC_OFFICE_MATCH','public_address');
+    }
+    if(evidence)return result('exception',({address_conflict:'ADDRESS_CONFLICT',identity_conflict:'AMBIGUOUS_IDENTITY',relation_unresolved:'RELATION_UNRESOLVED',mixed_site_office_match:'MIXED_SITE_LOCATION',registered_only:'REGISTERED_ONLY',identity_only:'IDENTITY_ONLY'})[evidence.assessment]||'ADDRESS_DETAIL');
+    // Keep direct non-office POI exclusions. An earlier POI-only suggestion cannot enter the corroborated group.
+    const base=secondPass(row,{...context,seed_flags:context.seed_flags.filter(f=>f!=='OUTER_EVIDENCE_PASS')});
+    return base.group==='exclude'?result('exclude',base.reason):result('exception',base.group==='trusted'?'NO_OFFICE_SOURCE':base.reason);
+  }
   if(context.seed_flags?.includes('OUTER_REACH_V1')){
     if(/出入口|入口岗亭|停车库|[东南西北正]门[）)]?$|ATM/iu.test(name))return result('exclude','NON_OFFICE_INFRASTRUCTURE');
     if(/营业厅|营业网点|营业部|支行/u.test(name))return result('exception','SERVICE_OR_HEADQUARTERS');
@@ -91,7 +108,7 @@ export function triageItems(items,evidence=[],seeds=[]){
     return {...i,triage:secondPass(i.row,{locked:i.locked,prior_reason:i.suggestion?.reason,same_name_multiple:names.get(normalizeTriage(i.row.company_name)).size>1,evidence:e,seed_flags:s?.flags})};
   });
 }
-export const isPriority=i=>i.triage.group==='exception'&&(i.triage.tier==='public_exception'||i.triage.seed_flags?.includes('OUTER_SOURCE_LEAD')||['DUPLICATE_OR_CONFLICT','SAME_NAME_MULTIPLE_POIS','PRIOR_INVENTORY_MATCH','PRIOR_SOURCE_CHANGED'].includes(i.triage.reason));
+export const isPriority=i=>i.triage.group==='exception'&&(i.triage.seed_flags?.includes('OUTER_EVIDENCE_PASS')?i.triage.seed_flags.includes('OUTER_REVIEW_PRIORITY'):(i.triage.tier==='public_exception'||i.triage.seed_flags?.includes('OUTER_SOURCE_LEAD')||['DUPLICATE_OR_CONFLICT','SAME_NAME_MULTIPLE_POIS','PRIOR_INVENTORY_MATCH','PRIOR_SOURCE_CHANGED'].includes(i.triage.reason)));
 const ASSESSMENTS=['office_address_match','identity_only','registered_only','address_conflict','identity_conflict','relation_unresolved','non_office_place','mixed_site_office_match','manufacturing_only'];
 export function validateSecondPass(bundle,pack){
   validateBundle(bundle);

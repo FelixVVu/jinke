@@ -62,5 +62,12 @@ function renderOuter(root,r,onCell){
   add(root,'p',`代表公司名称线索：${r.benchmark.filter(l=>l.discovered_ids.length).length}/${r.benchmark.length} 个名称在缓存命中。名称、园区租户名单和地址均不是当前办公室确认。`);
   for(const l of r.benchmark){const d=add(root,'details','');add(d,'summary',l.name+' · '+l.pending_ids.length+' 条范围内待审');for(const s of l.sources){try{const u=new URL(s.url);if(u.protocol!=='https:'||u.username||u.password)continue;add(d,'p',s.fact);const a=add(d,'a',s.title+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';}catch{}}}
   if(['READY_NOT_DISPATCHED','EXECUTION_BUDGET'].includes(r.stop_reason)){const a=add(root,'a','GitHub Actions → Run workflow → review/company-access-scaffold');a.href='https://github.com/FelixVVu/jinke/actions/workflows/company-access-amap-pilot.yml';a.target='_blank';a.rel='noopener noreferrer';}
+  if(r.external_pass){
+    const p=r.external_pass;
+    add(root,'h3','采集已结束 · 本轮证据审核');
+    add(root,'p',`已检索 ${p.searched} 条，其中 ${p.records_with_sources} 条附可审计来源。可信候选 ${r.groups.trusted} 条均有独立办公地址依据；建议排除 ${r.groups.exclude} 条。${r.groups.exception} 条留待核实，其中仅 ${r.priority_exceptions} 条列为关键例外。`);
+    add(root,'p','已自动载入本批。填写审核人 → 可信候选 → 抽查本组 → 批量确认接受。其余可保持待审，无需逐条操作。完成后导出决定与历史。不要再次采集。');
+    return;
+  }
   add(root,'p',`每次上限 12 次，累计上限 48 次（含重试）。采集结束后下载最后一份产物，在「追加待审候选」打开 review/review-bundle.json。可信候选 ${r.groups.trusted||0} 条可抽查后批量确认；先看 ${r.priority_exceptions} 条关键例外，其余可留待审。未经人工确认与独立校验，不上公司地图。`);
 }

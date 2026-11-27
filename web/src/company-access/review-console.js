@@ -98,6 +98,12 @@ function details(){
     const c=audit.coordinate;box.append(text('p',`坐标检查：${c.status}`));if(c.raw_gcj02)box.append(text('p',`原始 GCJ-02：${c.raw_gcj02.join(', ')}；WGS84：${c.stored_wgs84.join(', ')}；重算残差 ${c.residual_m.toFixed(4)} 米；坐标系偏移 ${c.datum_shift_m.toFixed(1)} 米`));
     if(audit.source_url)evidenceLink(box,'官方实体与地址来源 · 查阅2026-11-01',audit.source_url);
     for(const r of audit.related){const link=text('a',`${r.reason==='POSSIBLE_DUPLICATE'?'疑似重复':'邻近独立POI'}：${r.name} · ${r.address} · ${r.distance_m}米 ↗`);link.href=`company-review.html?poi=${encodeURIComponent(r.poi_id)}`;box.append(link);}root.append(box);}
+  if(i.evidence?.investigation){
+    const d=i.evidence.investigation;root.append(text('h3','本轮独立调查'),text('p',d.summary));
+    if(d.shared_pin_count>1)root.append(text('p',`本批有 ${d.shared_pin_count} 条记录共用这个地图定位（坐标取五位小数）；不能据此合并公司。`));
+    const detail=text('details','');detail.append(text('summary','查看检索记录'));
+    for(const q of d.queries)detail.append(text('p',q.query+' · '+q.results+' 条可解析结果（不等于证据）'));root.append(detail);
+  }
   const priorityEvidence=priorityEvidenceFor(i.row);
   if(priorityEvidence){const priorityCard=text('section','');priorityCard.className='evidence-card';priorityCard.append(text('h3','重点公司 · 位置核实'),text('p',priorityEvidence.finding),text('p',priorityEvidence.action));for(const s of priorityEvidence.sources)evidenceLink(priorityCard,`${s.title} · 查阅 ${s.checked_at}`,s.url);root.append(priorityCard);}
   const e=i.triage.public_evidence,card=text('section','');card.className='evidence-card';
@@ -164,6 +170,10 @@ try{
   }}catch(error){status(`定向批次未加载：${error.message}；原数据保持不变。`);}
   try{const r=await fetch('data/company-access-review/continuation-review-bundle.json');if(r.ok){const incoming=await r.json(),next=appendDiscovery(bundle,incoming,historyBundle,session,currentPack);load(next.bundle,next.pack,next.session,incoming.batches[0].id);}}catch(error){status(`续采批次未加载：${error.message}；原数据保持不变。`);}
   try{const r=await fetch('data/company-access-review/coverage-diagnostics.json');if(r.ok){const report=await r.json();renderCoveragePanel($('coverageContent'),report,feature=>{selectedCell=feature;group='all';$('queue').value='all';sampleKeys=null;priority=false;page=0;render();if(map&&feature){const [w,s,e,n]=feature.properties.bbox_wgs84;map.fitBounds([[w,s],[e,n]],{padding:30});}});$('coveragePanel').hidden=false;}}catch{status('覆盖诊断暂不可用；审核决定保持不变。');}
+  try{const r=await fetch('data/company-access-review/outer-review-bundle.json');if(r.ok){
+    const incoming=await r.json(),next=appendDiscovery(bundle,incoming,historyBundle,session,currentPack);
+    load(next.bundle,next.pack,next.session,incoming.batches[0].id);
+  }}catch(error){status('未能载入外圈证据批次：'+error.message);}
   try{const r=await fetch('data/company-access-review/targeted-readiness.json');if(r.ok)showTargeted(await r.json());}catch{status('定向采集诊断暂不可用；原有候选与决定保持不变。');}
   try{const r=await fetch('data/company-access-review/inventory-validation-report.json');if(r.ok){const report=await r.json();const notice=text('p',`导入校验：${report.final_offices} 家办公室；${report.human_accepts} 条新人工接受中 ${report.incorporated_accepts} 条已导入、${report.quarantined_accepts} 条隔离。人工决定完整保留，隔离记录未上图。`);notice.className='evidence-card';document.body.prepend(notice);if(report.recheck){const q=report.recheck;if(q.new_external_lookups!==undefined)notice.textContent+=` 本轮新增定向检索 ${q.new_external_lookups} 条；沿用 ${q.carried_investigations} 条已有调查，补入 ${q.recovered} 家。仍隔离的记录中，${q.followup.archive} 条已归档，${q.followup.await_specific_evidence} 条等待特定新证据。无需重新审核。`;else notice.textContent+=` 本轮复核 ${q.investigated} 条，补入 ${q.recovered} 家；${q.public_source_investigated} 条有定向公开来源调查，其余完成原始快照、坐标、可达圈和重复检查。无需重复批量审核。`;}}}catch{}
   focusLinkedCandidate();
