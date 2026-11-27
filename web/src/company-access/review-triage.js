@@ -43,6 +43,11 @@ export function secondPass(row,context={}){
   if(['PRIOR_SOURCE_CHANGED','PRIOR_INVENTORY_MATCH'].includes(context.prior_reason))return result('exception',context.prior_reason);
   if(context.same_name_multiple&&!context.seed_flags?.includes('TARGETED_PRECISION_V1'))return result('exception','SAME_NAME_MULTIPLE_POIS');
   if(!row.longitude_wgs84||!row.latitude_wgs84||!Number.isFinite(+row.longitude_wgs84)||!Number.isFinite(+row.latitude_wgs84))return result('exception','UNCERTAIN_LOCATION');
+  if(context.seed_flags?.includes('OUTER_REACH_V1')){
+    if(/出入口|入口岗亭|停车库|[东南西北正]门[）)]?$|ATM/iu.test(name))return result('exclude','NON_OFFICE_INFRASTRUCTURE');
+    if(/营业厅|营业网点|营业部|支行/u.test(name))return result('exception','SERVICE_OR_HEADQUARTERS');
+    if(/生产车间|生产线|装卸区/u.test(name))return result('exclude','FACTORY_SITE');
+  }
   if(evidence&&['address_conflict','identity_conflict','relation_unresolved'].includes(evidence.assessment))return result('exception',evidence.assessment==='relation_unresolved'?'RELATION_UNRESOLVED':'ADDRESS_CONFLICT','public_exception');
   if(/搬迁|注销|关闭|待核实|过期|closed|stale/iu.test(name+' '+(row.review_notes||'')))return result('exception','STALE_OR_UNCERTAIN');
   // Scoped to the targeted campaign: original recovery suggestions remain stable.
@@ -86,7 +91,7 @@ export function triageItems(items,evidence=[],seeds=[]){
     return {...i,triage:secondPass(i.row,{locked:i.locked,prior_reason:i.suggestion?.reason,same_name_multiple:names.get(normalizeTriage(i.row.company_name)).size>1,evidence:e,seed_flags:s?.flags})};
   });
 }
-export const isPriority=i=>i.triage.group==='exception'&&(i.triage.tier==='public_exception'||['DUPLICATE_OR_CONFLICT','SAME_NAME_MULTIPLE_POIS','PRIOR_INVENTORY_MATCH','PRIOR_SOURCE_CHANGED'].includes(i.triage.reason));
+export const isPriority=i=>i.triage.group==='exception'&&(i.triage.tier==='public_exception'||i.triage.seed_flags?.includes('OUTER_SOURCE_LEAD')||['DUPLICATE_OR_CONFLICT','SAME_NAME_MULTIPLE_POIS','PRIOR_INVENTORY_MATCH','PRIOR_SOURCE_CHANGED'].includes(i.triage.reason));
 const ASSESSMENTS=['office_address_match','identity_only','registered_only','address_conflict','identity_conflict','relation_unresolved','non_office_place','mixed_site_office_match','manufacturing_only'];
 export function validateSecondPass(bundle,pack){
   validateBundle(bundle);

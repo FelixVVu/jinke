@@ -58,6 +58,18 @@ if(process.argv[6]){
   await cp(join(folder,'continuation-review-bundle.json'),join(target,'continuation-review-bundle.json'));
   await cp(join(folder,'targeted-readiness.json'),join(target,'targeted-readiness.json'));
 }
+// Only this pinned private release gets the outer-stage launch diagnostics.
+if(artifacts.offices.features.length===453){
+  const {baseline}=await import('./discovery/outer-baseline.mjs');
+  const {guard,makeOuterPlan}=await import('./discovery/outer-plan.mjs');
+  const {stable}=await import('./common.mjs');
+  if(stable(baseline(root))!==stable(guard))throw Error('Outer acquisition release/ledger mismatch');
+  const {emptySnapshot}=await import('./discovery/outer-actions.mjs');
+  const {outerReport}=await import('./discovery/outer-acquire.mjs');
+  const snapshot=emptySnapshot(makeOuterPlan(areas),'2026-11-22T00:00:00Z');
+  const {report}=outerReport(snapshot,areas);
+  await writeFile(join(target,'targeted-readiness.json'),JSON.stringify({...report,stop_reason:'READY_NOT_DISPATCHED'}));
+}
 await cp('scripts/company-access/review-console.html','dist-review/company-review.html');
 let searchBundle=history;
 if(process.argv[3])searchBundle=attachReviewHistory(JSON.parse(await readFile(join(target,'pending-review-bundle.json'),'utf8')),history);

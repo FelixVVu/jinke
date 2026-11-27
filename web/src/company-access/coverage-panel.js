@@ -19,4 +19,4 @@ export function renderCoveragePanel(root,report,onCell){
   root.append(table);add(root,'p','下一轮计划优先细分缺口网格，按公司名搜索补漏，包含企业与科研类别；计划尚未执行。公司官网、园区目录用于发现和证据，旧参考图不证明当前在驻。');
   for(const warning of report.source_limitations||[])add(root,'small',warning);
 }
-export const insideCoverageCell=(item,feature)=>{if(!feature)return true;const [w,s,e,n]=feature.properties.bbox_wgs84;return +item.row.longitude_wgs84>=w&&+item.row.longitude_wgs84<=e&&+item.row.latitude_wgs84>=s&&+item.row.latitude_wgs84<=n;};
+export const insideCoverageCell=(item,feature)=>{if(!feature)return true;if(feature.properties.campaign==='outer-reach-v1')return item.evidence?.discovery?.cell_ids?.includes(feature.properties.cell_id)===true;const [w,s,e,n]=feature.properties.bbox_wgs84;return +item.row.longitude_wgs84>=w&&+item.row.longitude_wgs84<=e&&+item.row.latitude_wgs84>=s&&+item.row.latitude_wgs84<=n;};

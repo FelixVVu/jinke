@@ -1,6 +1,7 @@
 const add=(root,tag,value)=>{const e=document.createElement(tag);e.textContent=value;root.append(e);return e;};
 const statuses={unsampled:'尚未查询',failed_incomplete:'失败／未完成',sampled_partial:'已取样，非完整清单',saturated_incomplete:'满页到上限，仍有遗漏',pagination_incomplete:'满页，等待续页'};
 export function renderTargetedPanel(root,report,onCell){
+  if(report.campaign==='outer-reach-v1')return renderOuter(root,report,onCell);
   root.replaceChildren();add(root,'h3','截图缺口优先 · 30 分钟定向发现');
   if(report.review_import)add(root,'p',`审核已导入：净新增 ${report.review_import.net_new_offices??report.review_import.human_accepts} 家，总计 ${report.review_import.canonical_offices} 家办公室。下方原始采集统计保留作审计；已导入决定在历史中锁定，排除和待核实记录不进入公司地图。`);
   if(!report.continuation?.execution_enabled)add(root,'p',`16 个细格 / 四个红框 + 中芯国际、华虹、环旭名称搜索。${report.api_requests_total||0} 次新请求，${report.candidate_review_count||0} 条本轮新待审。原有 145 家办公室、442 条决定及 291 条恢复线索不变。`);
@@ -41,4 +42,25 @@ export function renderTargetedPanel(root,report,onCell){
   for(const b of report.benchmark){const row=add(root,'details','');add(row,'summary',`${b.company_name} · ${b.recall_status}`);add(row,'p',b.address_lead||'');add(row,'p',b.limitations);for(const s of b.sources){try{const u=new URL(s.url);if(u.protocol!=='https:'||u.username||u.password)continue;const a=add(row,'a',s.title+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';}catch{}}}
   if(report.benchmark_findings?.length){add(root,'h3','代表公司：POI 命中与办公室确认分开');for(const b of report.benchmark_findings){const row=add(root,'details','');add(row,'summary',`${b.name} · ${b.status}`);add(row,'p',b.detail);add(row,'p',`本轮新增人工确认办公室：${b.confirmed_offices}。关联 POI：${b.poi_ids.join(' / ')||'尚未定位'}`);for(const s of b.sources){const u=new URL(s.url);if(u.protocol==='https:'){const a=add(row,'a',s.title+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';}}}}
   add(root,'p','矩形范围由截图地铁站锚点近似对齐，仅决定查询优先级。最终候选仍使用原有 GCJ02→WGS84 转换及精确 30 分钟多边形裁剪。历史图和园区孵化名单不证明当前在驻。');
+}
+
+function renderOuter(root,r,onCell){
+  root.replaceChildren();add(root,'h3','30–50 分钟办公室发现 · 补查内圈缺口');
+  add(root,'p',r.stop_reason==='READY_NOT_DISPATCHED'?'计划就绪，尚未启动采集。':`本检查点：${r.stop_reason} · 累计 ${r.api_requests_total}/48 次请求 · ${r.new_pending} 个新增待审地点。`);
+  add(root,'p',`基线：${r.approved_preserved} 家已批准办公室，${r.history_preserved} 条锁定决定，${r.quarantine_preserved} 条隔离。此批次只产生候选，不重开隔离记录。`);
+  const table=document.createElement('table'),head=document.createElement('tr');
+  for(const v of ['范围','计划格','已采样','满页／待续','新待审'])add(head,'th',v);table.append(head);
+  for(const n of [30,40,50]){
+    const cells=r.coverage.features.map(f=>f.properties).filter(c=>c.band===n),tr=document.createElement('tr');
+    for(const v of [n===30?'≤30 分钟缺口':(n-10)+'–'+n+' 分钟',cells.length,cells.filter(c=>c.pages.length).length,cells.filter(c=>['pagination_incomplete','saturated_incomplete'].includes(c.status)).length,r.pending_by_band[n]||0])add(tr,'td',v);
+    table.append(tr);
+  }root.append(table);
+  add(root,'p',`外圈根据已有密度网格和空间间距选格：30–40 分钟有 ${r.eligible_outer_hint_cells[40]} 个可排序格，40–50 分钟有 ${r.eligible_outer_hint_cells[50]} 个。未选区域和零返回均不能视为没有办公室。`);
+  const label=add(root,'label','在地图定位采样格 '),select=document.createElement('select');label.append(select);select.add(new Option('全部计划区域',''));
+  for(const f of r.coverage.features)select.add(new Option(f.properties.cell_id+' · '+(statuses[f.properties.status]||f.properties.status),f.properties.cell_id));
+  select.onchange=()=>onCell(r.coverage.features.find(f=>f.properties.cell_id===select.value)||null);
+  add(root,'p',`代表公司名称线索：${r.benchmark.filter(l=>l.discovered_ids.length).length}/${r.benchmark.length} 个名称在缓存命中。名称、园区租户名单和地址均不是当前办公室确认。`);
+  for(const l of r.benchmark){const d=add(root,'details','');add(d,'summary',l.name+' · '+l.pending_ids.length+' 条范围内待审');for(const s of l.sources){try{const u=new URL(s.url);if(u.protocol!=='https:'||u.username||u.password)continue;add(d,'p',s.fact);const a=add(d,'a',s.title+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';}catch{}}}
+  if(['READY_NOT_DISPATCHED','EXECUTION_BUDGET'].includes(r.stop_reason)){const a=add(root,'a','GitHub Actions → Run workflow → review/company-access-scaffold');a.href='https://github.com/FelixVVu/jinke/actions/workflows/company-access-amap-pilot.yml';a.target='_blank';a.rel='noopener noreferrer';}
+  add(root,'p',`每次上限 12 次，累计上限 48 次（含重试）。采集结束后下载最后一份产物，在「追加待审候选」打开 review/review-bundle.json。可信候选 ${r.groups.trusted||0} 条可抽查后批量确认；先看 ${r.priority_exceptions} 条关键例外，其余可留待审。未经人工确认与独立校验，不上公司地图。`);
 }

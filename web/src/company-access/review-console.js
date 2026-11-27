@@ -107,6 +107,10 @@ function details(){
   if(i.triage.seed_flags.length)card.append(text('small',`附件原始标记：${i.triage.seed_flags.join(' / ')}（仅供审计，未当作人工决定）`));root.append(card);
   if(i.evidence?.recovery)root.append(text('p',`发现链：原缓存恢复 · ${i.evidence.recovery.original_exclusions.join(' / ')}。原查询和快照指纹保留在离线审计中。`));
   if(i.evidence?.discovery){root.append(text('p','定向发现：公开资料仅提供名称／地址线索，尚未绑定实体身份或验证在驻。'));for(const s of i.evidence.sources||[])evidenceLink(root,s.title,s.url);}
+  if(i.evidence?.discovery?.campaign==='outer-reach-v1'){
+    const d=i.evidence.discovery;root.append(text('p',`精确可达圈：${d.min_reach_minutes} 分钟起 · 来源网格：${d.cell_ids.join(' / ')||'名称查询，位于所选网格外'}`));
+    for(const s of i.evidence.sources||[])if(s.fact)root.append(text('p',s.fact));
+  }
   const dl=document.createElement('dl');
   for(const [label,value]of Object.entries({'地址':i.row.address,'地区':i.row.district,'POI 类别':`${i.row.amap_type} (${i.row.amap_typecode})`,'WGS84 坐标':`${i.row.longitude_wgs84}, ${i.row.latitude_wgs84}`,'来源 ID':i.row.amap_poi_id,'二次筛选原因':i.triage.reason,'重复／冲突标记':`${i.row.possible_duplicate||false} ${i.row.duplicate_group||''}`,'原始自动建议（未采纳为决定）':`${i.suggestion?.disposition||'—'} · ${i.suggestion?.reason||'—'}`,'历史审核人':i.prior_review?`${i.prior_review.reviewer} · ${i.prior_review.reviewed_at}`:'无','当前决定':labelFor(i,session.decisions[i.key]),'置信级别':'接受仍为 reviewed mapped office；不会自动升级为 verified physical office。'}))dl.append(text('dt',label),text('dd',value));root.append(dl);
   if(i.locked)root.append(text('p','历史决定已锁定，新建议不能覆盖。'));

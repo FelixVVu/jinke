@@ -1,0 +1,152 @@
+[
+  {
+    "id": "shenqing-jinqiao",
+    "name": "深擎科技",
+    "terms": [
+      "深擎科技"
+    ],
+    "address_terms": [
+      "新金桥路36号",
+      "国际财富中心南塔606"
+    ],
+    "sources": [
+      {
+        "url": "https://www.shenqingtech.com/platform/",
+        "title": "深擎科技 · 联系我们",
+        "fact": "上海总部地址列为新金桥路36号国际财富中心南塔606室，与其他城市中心分列。",
+        "kind": "official_company"
+      }
+    ]
+  },
+  {
+    "id": "mizuho-lujiazui",
+    "name": "瑞穗银行（中国）有限公司",
+    "terms": [
+      "瑞穗银行",
+      "Mizuho Bank"
+    ],
+    "address_terms": [
+      "世纪大道100号",
+      "上海环球金融中心"
+    ],
+    "sources": [
+      {
+        "url": "https://www.mizuhogroup.com/asia-pacific/china/about",
+        "title": "瑞穗银行（中国）公司概况和总行地址",
+        "fact": "总行在世纪大道100号；21楼为业务柜台，23楼为会客前台。柜员机、支行或大楼POI不代表不同总行办公室。",
+        "kind": "official_company"
+      }
+    ]
+  },
+  {
+    "id": "baison-software-park",
+    "name": "百胜软件",
+    "terms": [
+      "百胜软件"
+    ],
+    "address_terms": [
+      "峨山路91弄120号",
+      "陆家嘴软件园8号楼"
+    ],
+    "sources": [
+      {
+        "url": "https://static.sse.com.cn/disclosure/bond/announcement/company/c/new/2026-07-17/245636_20260717_ZRZM.pdf",
+        "title": "上海陆家嘴集团：2026年募集说明书（高品质研发楼，第65页）",
+        "fact": "园区运营方披露陆家嘴软件园代表企业包括百胜软件；不是对任一地图点、楼层或租期的证明。",
+        "kind": "official_park"
+      },
+      {
+        "url": "https://www.baison.com.cn/index.php?a=index&c=Lists&m=home&tid=145",
+        "title": "百胜软件 · 联系我们",
+        "fact": "企业联系地址是峨山路91弄120号陆家嘴软件园8号楼8楼；不要混同百胜餐饮。",
+        "kind": "official_company"
+      }
+    ]
+  },
+  {
+    "id": "gildata-software-park",
+    "name": "上海恒生聚源数据服务有限公司",
+    "terms": [
+      "恒生聚源",
+      "聚源数据"
+    ],
+    "address_terms": [
+      "陆家嘴软件园10号楼",
+      "峨山路91号陆家嘴软件园10号楼"
+    ],
+    "sources": [
+      {
+        "url": "https://static.sse.com.cn/disclosure/bond/announcement/company/c/new/2026-07-17/245636_20260717_ZRZM.pdf",
+        "title": "上海陆家嘴集团：2026年募集说明书（高品质研发楼，第65页）",
+        "fact": "园区运营方披露陆家嘴软件园代表企业包括恒生聚源；不是对任一地图点、楼层或租期的证明。",
+        "kind": "official_park"
+      },
+      {
+        "url": "https://www.ctsec.com/res/pdf/d382f7ee-89eb-4e71-9de8-b3a5602c1d4a.pdf",
+        "title": "财通证券：2026年继续采购恒生聚源数据项目",
+        "fact": "采购人对供应商的具名披露列出上海恒生聚源数据服务有限公司和陆家嘴软件园10号楼7楼。这是供应商联系地址，不单独证明某一POI。",
+        "kind": "official_company"
+      }
+    ]
+  },
+  {
+    "id": "comac-expo",
+    "name": "中国商用飞机有限责任公司",
+    "terms": [
+      "中国商用飞机有限责任公司",
+      "中国商飞",
+      "COMAC"
+    ],
+    "address_terms": [
+      "世博大道1919号",
+      "中国商飞大厦"
+    ],
+    "sources": [
+      {
+        "url": "https://www.comac.cc/bottom/201401/13/t20140113_1340597.shtml",
+        "title": "中国商飞 · 公司与所属单位联系方式",
+        "fact": "母公司地址为世博大道1919号。官网分列设计院、制造子公司以及同址商飞资本；不得跨实体认领地址、楼宇或工厂POI。",
+        "kind": "official_company"
+      }
+    ]
+  },
+  {
+    "id": "jielong-chuansha",
+    "name": "上海界龙集团有限公司",
+    "terms": [
+      "上海界龙集团",
+      "界龙集团"
+    ],
+    "address_terms": [
+      "川周公路7111号"
+    ],
+    "sources": [
+      {
+        "url": "https://www.jielongcorp.com/contact%20us.jl?mid=691",
+        "title": "界龙集团 · 集团总部及下属企业联系地址",
+        "fact": "川沙总部列川周公路7111号3号楼三楼；另有杨高中路的办公中心及独立的印刷子公司。本次仅追踪川沙总部。",
+        "kind": "official_company"
+      }
+    ]
+  },
+  {
+    "id": "kpmg-west-nanjing",
+    "name": "毕马威",
+    "terms": [
+      "毕马威",
+      "KPMG"
+    ],
+    "address_terms": [
+      "南京西路1266号",
+      "恒隆广场2号楼"
+    ],
+    "sources": [
+      {
+        "url": "https://kpmg.com/cn/zh/about/office-locations.html",
+        "title": "毕马威中国 · 办事处地址",
+        "fact": "上海办公室之一位于南京西路1266号恒隆广场2号楼25楼。另列申长路办公室；品牌命中不能区分同址成员所。",
+        "kind": "official_company"
+      }
+    ]
+  }
+]
