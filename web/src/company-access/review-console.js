@@ -16,6 +16,7 @@ let bundle,session,items=[],visible=[],active=null,checked=new Set(),map,ready=f
 let searchCandidates=()=>[],historyBundle,defaultPack,currentPack,coverageData={type:'FeatureCollection',features:[]};
 let group='trusted',sampleKeys=null,priority=false,openedSamples=new Set(),confirmationGroup=null;
 let selectedCell=null,identityAudits={},validationOnly=false;
+let ruleAdmitted=new Set();
 let batchScope='all',confirmationItems=[];
 const scoped=()=>scopeItems(items,batchScope);
 const draftKey=()=>`jinke-company-review:${bundle.bundle_id}`;
@@ -27,7 +28,7 @@ function load(value,pack=null,migrated=null,preferredBatch='all'){
   currentPack=pack;
   const nextItems=triageItems(value.batches.flatMap(b=>b.rows.map(i=>({...i,batch:b.id}))),pack?.evidence,pack?.seeds);
   // Suggestions are separate from immutable rows and never initialize decisions.
-  bundle=value;session=createSession(bundle);items=nextItems;checked.clear();active=null;sampleKeys=null;priority=false;openedSamples.clear();selectedCell=null;
+  bundle=value;session=createSession(bundle);items=nextItems.filter(i=>i.locked||!ruleAdmitted.has(i.row.amap_poi_id));checked.clear();active=null;sampleKeys=null;priority=false;openedSamples.clear();selectedCell=null;
   if(value.coverage)coverageData=value.coverage;
   identityAudits=identityAudit(items.map(i=>i.row));
   searchCandidates=createReviewSearchIndex(items);
@@ -159,6 +160,7 @@ function focusLinkedCandidate(){
   status(i.locked?'已定位历史记录；原决定锁定，未被修改。':'已定位地图中选择的候选；查看证据后决定，接受仍须导出并验证导入。');
 }
 try{
+  if(document.querySelector('a[href="company-buildings.html"]')){const proof=await fetch('data/company-access-review/building-evidence.json');if(!proof.ok)throw Error('楼宇证据版本缺失');ruleAdmitted=new Set((await proof.json()).linked);}
   const response=await fetch('data/company-access-review/review-bundle.json');if(!response.ok)throw Error('历史审核数据不可用');historyBundle=await response.json();load(historyBundle);
   try{const r=await fetch('data/company-access-review/pilot3-coverage.geojson');if(r.ok)coverageData=await r.json();}catch{}
   try{const pending=await fetch('data/company-access-review/pending-review-bundle.json');if(pending.ok){const p=await fetch('data/company-access-review/second-pass.json');if(!p.ok)throw Error('二次筛选证据包不可用');defaultPack=await p.json();load(attachReviewHistory(await pending.json(),historyBundle),defaultPack);}}catch(error){status(`未加载新批次，历史数据保持不变：${error.message}`);}
@@ -175,7 +177,7 @@ try{
     load(next.bundle,next.pack,next.session,incoming.batches[0].id);
   }}catch(error){status('未能载入外圈证据批次：'+error.message);}
   try{const r=await fetch('data/company-access-review/targeted-readiness.json');if(r.ok)showTargeted(await r.json());}catch{status('定向采集诊断暂不可用；原有候选与决定保持不变。');}
-  try{const r=await fetch('data/company-access-review/inventory-validation-report.json');if(r.ok){const report=await r.json();const notice=text('p',`导入校验：${report.final_offices} 家办公室；${report.human_accepts} 条新人工接受中 ${report.incorporated_accepts} 条已导入、${report.quarantined_accepts} 条隔离。人工决定完整保留，隔离记录未上图。`);notice.className='evidence-card';document.body.prepend(notice);if(report.recheck){const q=report.recheck;if(q.new_external_lookups!==undefined)notice.textContent+=` 本轮新增定向检索 ${q.new_external_lookups} 条；沿用 ${q.carried_investigations} 条已有调查，补入 ${q.recovered} 家。仍隔离的记录中，${q.followup.archive} 条已归档，${q.followup.await_specific_evidence} 条等待特定新证据。无需重新审核。`;else notice.textContent+=` 本轮复核 ${q.investigated} 条，补入 ${q.recovered} 家；${q.public_source_investigated} 条有定向公开来源调查，其余完成原始快照、坐标、可达圈和重复检查。无需重复批量审核。`;}}}catch{}
+  try{const r=await fetch('data/company-access-review/inventory-validation-report.json');if(r.ok){const report=await r.json();const notice=text('p',`历史人工导入版本：${report.final_offices} 家办公室；${report.human_accepts} 条新人工接受中 ${report.incorporated_accepts} 条已导入、${report.quarantined_accepts} 条隔离。人工决定完整保留，隔离记录未上图。`);notice.className='evidence-card';document.body.prepend(notice);if(report.recheck){const q=report.recheck;if(q.new_external_lookups!==undefined)notice.textContent+=` 本轮新增定向检索 ${q.new_external_lookups} 条；沿用 ${q.carried_investigations} 条已有调查，补入 ${q.recovered} 家。仍隔离的记录中，${q.followup.archive} 条已归档，${q.followup.await_specific_evidence} 条等待特定新证据。无需重新审核。`;else notice.textContent+=` 本轮复核 ${q.investigated} 条，补入 ${q.recovered} 家；${q.public_source_investigated} 条有定向公开来源调查，其余完成原始快照、坐标、可达圈和重复检查。无需重复批量审核。`;}}}catch{}
   focusLinkedCandidate();
   try { if(globalThis.maplibregl){map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',center:[121.604,31.205],zoom:12});map.on('load',()=>{map.addSource('candidates',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'candidate-points',type:'circle',source:'candidates',paint:{'circle-radius':['case',['get','selected'],10,6],'circle-color':['match',['get','status'],'accept','#285a50','reject','#888','needs_review','#b57c24','#bd3f55'],'circle-stroke-color':'#fff','circle-stroke-width':2}});ready=true;mapData();focusLinkedCandidate();});map.on('click','candidate-points',e=>{if(e.features?.[0])select(e.features[0].properties.key);});}
   else status('地图暂不可用；列表、证据和审核导出仍可使用。');

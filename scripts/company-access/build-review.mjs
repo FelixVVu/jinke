@@ -85,6 +85,31 @@ if(process.env.JINKE_OUTER_REVIEW_INPUT){
   await writeFile(join(target,'targeted-readiness.json'),JSON.stringify(outer.discovery_report));
   searchBundle=next.bundle;
 }
-await writeFile(join(target,'candidate-search.json'),JSON.stringify(candidateSearchRecords(searchBundle,areas)));
+let searchRows=candidateSearchRecords(searchBundle,areas),officeTotal=artifacts.offices.features.length;
+if(process.env.JINKE_BUILDING_REVIEW_INPUT){
+  if(!process.env.JINKE_OUTER_REVIEW_INPUT)throw Error('Building stage requires pinned outer backlog');
+  const folder=resolve(process.env.JINKE_BUILDING_REVIEW_INPUT);
+  const checked=spawnSync('python',['scripts/company-access/buildings/extract.py',folder,process.env.JINKE_EVIDENCE_AS_OF||new Date().toISOString().slice(0,10)],{stdio:'inherit'});if(checked.status!==0)throw Error('Could not replay evidence from source bytes');
+  const {buildEvidenceRelease}=await import('./buildings/release.mjs');
+  const {stable,sha256}=await import('./common.mjs');
+  const r=await buildEvidenceRelease(root,resolve(process.env.JINKE_OUTER_REVIEW_INPUT),folder,areas);
+  const seal=JSON.parse(await readFile(new URL('./buildings/release-guard.json',import.meta.url)));
+  const current=new Map(r.output.offices.features.map(f=>[f.id,sha256(stable(f))]));
+  for(const [id,digest] of seal.offices)if(current.get(id)!==digest)throw Error('A previously admitted office changed; stop release');
+  await writeFile(join(folder,'backlog-dispositions.json'),stable(r.backlog));
+  const excluded=new Set(r.linked);searchRows=searchRows.filter(i=>!excluded.has(i.amap_poi_id));
+  for(const k of ['offices','hubs','metadata','summary'])await writeFile(join(target,artifactNames[k]),stable(r.output[k]));
+  for(const k of ['audit','rejected','review'])await writeFile(join(folder,artifactNames[k]),stable(r.output[k]));
+  await writeFile(join(folder,'rule-admissions.json'),stable(r.admissions));
+  await writeFile(join(folder,'evidence-holds.json'),stable(r.held));
+  const proof={...r.report,linked:r.linked,admissions:r.admissions,sites:r.frame.map(({id,name,kind,coordinates,min})=>({id,name,kind,coordinates,min}))};
+  await writeFile(join(target,'building-evidence.json'),JSON.stringify(proof));
+  await cp('scripts/company-access/buildings/observatory.html','dist-review/company-buildings.html');
+  let consoleHTML=await readFile('dist-review/company-review.html','utf8');
+  consoleHTML=consoleHTML.replace(/<p class="notice">[^<]*<\/p>/,'<p class="notice">楼宇证据库：已核验的办公地点按规则纳入。存量 POI 队列保留备查，无需再次逐条确认。 <a href="company-buildings.html">查看楼宇覆盖、纳入依据与待补证项</a></p>');
+  await writeFile('dist-review/company-review.html',consoleHTML);
+  officeTotal=r.report.final;
+}
+await writeFile(join(target,'candidate-search.json'),JSON.stringify(searchRows));
 let html=await readFile('dist-review/index.html','utf8');html=html.replace('<head>','<head>\n<meta name="jinke-company-review" content="approved-pilots">');await writeFile('dist-review/index.html',html);
-console.log(`Review build ready: ${artifacts.offices.features.length} canonical offices; no raw evidence copied.`);
+console.log(`Review build ready: ${officeTotal} canonical offices; no raw evidence copied.`);
