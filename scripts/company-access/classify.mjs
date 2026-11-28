@@ -6,6 +6,9 @@ export function classifyLocation(raw) {
   if (evidence.reviewed && evidence.kind === 'office_building' && raw.source_type === 'government' && raw.source_namespace === 'building-evidence-v1') {
     return {location_confidence:'building',reason:'OFFICIAL_SERVICE_DIRECTORY_MAPPED_BUILDING',evidence_kind:evidence.kind};
   }
+  if (raw.source_namespace === 'directory-batch-v1' && evidence.reviewed && evidence.kind === 'office_building' && ['government','other','company_website'].includes(raw.source_type)) {
+    return {location_confidence:'building',reason:'OPERATING_DIRECTORY_AND_INDEPENDENT_BUILDING',evidence_kind:evidence.kind};
+  }
   const strongTypes = { official_office: 'company_website', official_recruitment: 'company_website',
     tenant_directory: 'building_directory', government_office: 'government' };
   if (evidence.reviewed && strongTypes[evidence.kind] === raw.source_type && raw.verified_at) {

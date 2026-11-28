@@ -9,3 +9,5 @@ rasterio==1.5.1
 requests==2.32.4
 scipy==1.16.1
 shapely==2.0.6
+
+lxml==6.2.0

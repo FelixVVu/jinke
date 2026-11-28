@@ -1,0 +1,24 @@
+# Review inventory: directory batches (v26)
+
+The baseline is the entire 486-feature v25 release. No release may modify an existing feature. The normal build and all production data paths are independent. This pipeline emits mapped offices with an operating-address citation and an independent physical building. It never creates a human decision or upgrades a directory listing to a verified physical office.
+
+| Source | Use | Gate |
+| --- | --- | --- |
+| Citywide Shanghai Bar Association directory | Active firms and branches | Same card must contain a practising firm ID, 正常 practice status and 办公地址; conflicting duplicate IDs are held |
+| Shanghai securities regulator | Securities representative offices and fund / investment advisory offices | Explicit office address or designated advisory branch operating premises; no registered-address or generic address fallback |
+| Shanghai municipal accounting directory | Reuse already captured practising-office addresses | Only newly resolved buildings; historical identities and existing offices veto duplicate admission |
+| Listed issuer disclosures, CNINFO | Issuer-authored office evidence | The regulator’s registered address only prioritizes the queue; admit only the report’s exact company identity and explicitly labelled Shanghai office address |
+| Fudan Science Park operator roster and profiles | Multi-campus leads | No campus or building assignment solely from membership or registration |
+| Prioritized building search | Discover additional operator and directory sources | Never an occupancy assertion; reserve before lookup, capture whitelisted public publisher pages separately |
+
+Use Python with `requirements-directory-review.txt`, Node, curl, GDAL/SQLite and pdftotext. Private editions live under `offline-output/company-access`. Replay the known source bytes with `python scripts/company-access/buildings/scale_run.py offline-output/company-access/scale-v26`. Add `--capture` only for unattempted directory slots. A failed or interrupted slot is charged and never automatically recycled. Review packaging is written to `dist-review/`. No raw source documents are browser assets or tracked in Git. The workflow needs the sealed private baseline, including the earlier review ledger; a clean public clone alone cannot publish it.
+
+The geo pass indexes the same sealed Shanghai OSM extract, including building polygons, street numbers on buildings or unambiguous entrance nodes, and named streets. A unique exact building name in an issuer address can be bound to its named street adjacent to the footprint. A dated Pudong public-building register independently binds exact street numbers to named buildings. Distinct towers, conflicting names, shared door numbers, distant streets and campus-only addresses are held. Only an interior point of the matched polygon can enter exact Jinke reach clipping. Coverage uses 0.01° cells; a sampled or empty grid is not proof of no offices.
+
+The release joins each geometric result back to the original adapter row and checks the source bytes. All accepted and unaccepted rows reconcile. Tests and additive seals gate promotion. Professional-services evidence is easier to publish than corporate tenant rosters; these are observed locations and are not a representative estimate of office employment. The employment and GDP models do not read these artifacts.
+
+Next work should improve corroborated physical building bindings for high-density unresolved addresses and add current tenant lists for *specific* sites. Do not cycle through the same queries, registered offices or frozen quarantines. New epochs must retain all previous release seals and private evidence.
+
+V26 results, 2026-11-28: 2,501 identity/address assertions; 238 unique row-to-building matches before reach and history checks, 35 outside 50 minutes, 14 held for prior identity overlap, 189 net new at 95 sites. Sources of additions: law 151, finance 20, accounting 18, listed issuers 0. All 26 eligible issuer office statements remain held for their geometry. The 486 original offices, 1,274 historical decisions and 284 quarantines remain intact. The 50-minute inventory totals 675; cumulative tiers are 82/290/572/625/675. Of 187 originally uncovered footprint cells, 31 now have an admitted office. No AMap quota was consumed.
+
+Discovery reserved 128 unique building queries; 120 completed in 93 cells. There were 1,057 indexed references (not unique occupancies); 77 of 96 publisher captures succeeded. Three pages contained both an exact site name and directory language; co-occurrence alone does not bind even one office. The Fudan operator's 21-company dated roster and 24 profile cards are affiliation leads only; these sets need not be disjoint. The citywide law listing supplied 2,069 cards on 414 sealed pages; 4 pages were unavailable and 13 interrupted reservations were deliberately not refreshed.

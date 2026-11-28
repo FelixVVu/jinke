@@ -97,11 +97,20 @@ if(process.env.JINKE_BUILDING_REVIEW_INPUT){
   const current=new Map(r.output.offices.features.map(f=>[f.id,sha256(stable(f))]));
   for(const [id,digest] of seal.offices)if(current.get(id)!==digest)throw Error('A previously admitted office changed; stop release');
   await writeFile(join(folder,'backlog-dispositions.json'),stable(r.backlog));
+  if(process.env.JINKE_DIRECTORY_REVIEW_INPUT){
+    const dir=resolve(process.env.JINKE_DIRECTORY_REVIEW_INPUT), outer=JSON.parse(await readFile(join(target,'outer-review-bundle.json')));
+    const {scaleRelease}=await import('./buildings/scale_release.mjs');
+    const next=scaleRelease(r,areas,dir,root,outer.batches.flatMap(b=>b.rows.map(i=>i.row)));
+    for(const k of ['audit','rejected','review'])await writeFile(join(dir,artifactNames[k]),stable(next.output[k]));
+    await writeFile(join(dir,'admissions.json'),stable(next.admissions));
+    await writeFile(join(dir,'holds.json'),stable(next.held));
+    Object.assign(r,next);
+  }
   const excluded=new Set(r.linked);searchRows=searchRows.filter(i=>!excluded.has(i.amap_poi_id));
   for(const k of ['offices','hubs','metadata','summary'])await writeFile(join(target,artifactNames[k]),stable(r.output[k]));
-  for(const k of ['audit','rejected','review'])await writeFile(join(folder,artifactNames[k]),stable(r.output[k]));
-  await writeFile(join(folder,'rule-admissions.json'),stable(r.admissions));
-  await writeFile(join(folder,'evidence-holds.json'),stable(r.held));
+  if(!process.env.JINKE_DIRECTORY_REVIEW_INPUT)for(const k of ['audit','rejected','review'])await writeFile(join(folder,artifactNames[k]),stable(r.output[k]));
+  if(!process.env.JINKE_DIRECTORY_REVIEW_INPUT)await writeFile(join(folder,'rule-admissions.json'),stable(r.admissions));
+  if(!process.env.JINKE_DIRECTORY_REVIEW_INPUT)await writeFile(join(folder,'evidence-holds.json'),stable(r.held));
   const proof={...r.report,linked:r.linked,admissions:r.admissions,sites:r.frame.map(({id,name,kind,coordinates,min})=>({id,name,kind,coordinates,min}))};
   await writeFile(join(target,'building-evidence.json'),JSON.stringify(proof));
   await cp('scripts/company-access/buildings/observatory.html','dist-review/company-buildings.html');

@@ -7,6 +7,11 @@ try{
  for(const b of r.band){const tr=el('tr','');for(const s of [b.minutes+' 分钟',b.offices_before,b.offices_after,b.frame_sites,b.occupied_cells_before+' / '+b.occupied_cells_after])tr.append(el('td',s));$('bands').append(tr);}
  $('compare').textContent='旧流程：'+r.previous.requests+' 次 AMap 请求，'+r.previous.candidates+' 条圈内 POI，'+r.previous.recommended+' 条建议接受。新流程：'+r.examined+' 条来源记录（包含全市名录），'+r.admitted+' 家实际净新增，未调用 AMap。两者的分母和结果口径不同。';
  $('gaps').textContent='覆盖底表 '+r.frame_total+' 个地图对象；其中 '+r.frame_with_admissions+' 个可直接关联到本轮新增。已有建筑线索但仍无已纳入办公室的网格 '+r.uncovered_frame_cells+' 个。既定 7 个代表性公司地点已匹配 '+r.benchmark.filter(b=>b.after).length+' 个。';
+ if(r.discovery){
+  const labels={issuers:'上市公司披露',civic:'注册会计师名录',law:'市律协执业名录',finance:'上海证监局名录'};
+  $('compare').textContent='按来源（全市可用办公地址 / 可达范围内净新增）：'+Object.entries(r.source_rows).map(([k,v])=>(labels[k]||k)+' '+v+' / '+(r.source_yield[k]||0)).join('；')+'。其中 '+r.geometry_matches+' 条地址在全市范围内匹配到具体建筑，随后核验可达范围与重复身份。';
+  $('gaps').textContent+=' 本轮检索 '+r.discovery.cells_searched+' 个网格中的楼宇；从来源页提取的候选线索不计入办公室。无办公室网格 '+r.previous_gap_cells+' → '+r.uncovered_frame_cells+'。';
+ }
  for(const [k,v] of Object.entries(r.holds).sort((a,b)=>b[1]-a[1]))$('holds').append(el('li',(reason[k]||k)+'：'+v));
  $('next').textContent='优先查目录的无办公室网格（经纬度索引 / 办公与园区对象数）：'+r.next_cells.map(a=>a.cell+' / '+a.buildings).join('，');
  const render=()=>{const q=$('q').value.trim().toLowerCase();$('list').replaceChildren();for(const a of r.admissions.filter(a=>(!$('tier').value||$('tier').value===a.confidence)&&[a.company,a.address].join(' ').toLowerCase().includes(q))){const card=el('article','');card.append(el('strong',a.company),el('p',a.address+' · '+a.reach[0]+' 分钟 · '+(a.confidence==='verified'?'实体办公室':'可靠地图办公室')));const d=el('details','');d.append(el('summary','证据与坐标依据'),el('p',a.rule+' · '+a.locator),el('small','建筑 / 点位参考：'+a.anchor.join('，')));for(const doc of a.docs){const p=el('p',''),link=el('a',new URL(doc.url).hostname);link.href=doc.url;link.rel='noreferrer';link.target='_blank';p.append(link,el('code',doc.sha256.slice(0,16)));d.append(p);}card.append(d);$('list').append(card);}};
