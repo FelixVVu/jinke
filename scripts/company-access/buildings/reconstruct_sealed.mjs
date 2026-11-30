@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {ingest,validateArtifacts,artifactNames} from '../ingest.mjs';
+import {stable} from '../common.mjs';
+
+const [root,outDir]=process.argv.slice(2);
+if(!root||!outDir)throw Error('Usage: reconstruct_sealed.mjs AUDIT_ROOT OUTPUT');
+const read=p=>JSON.parse(fs.readFileSync(p));
+const audit=read(path.join(root,'company-ingestion-audit.json'));
+const rejected=read(path.join(root,'company-rejected-records.json'));
+const records=audit.accepted.flatMap(a=>a.sources.map(s=>s.raw_record)).concat(rejected.records.map(r=>r.raw_record));
+const seen=new Set(records.map(r=>stable(r)));
+if(seen.size!==records.length)throw Error('Raw record replay contains duplicate audit rows');
+const areas=read('web/public/data/reach-areas.geojson');
+const output=ingest({schema_version:1,dataset_kind:'candidate',dataset_version:'directory-batch-2026-11-28',records},areas);
+validateArtifacts(output,areas);
+if(output.metadata.inventory_sha256!==audit.canonical_inventory_sha256||output.offices.features.length!==675)throw Error('Sealed v26 reconstruction mismatch');
+fs.mkdirSync(path.join(outDir,'frontend'),{recursive:true});fs.mkdirSync(path.join(outDir,'audit'),{recursive:true});
+for(const [k,n] of Object.entries(artifactNames))fs.writeFileSync(path.join(outDir,['audit','rejected','review'].includes(k)?'audit':'frontend',n),stable(output[k]));
+console.log(JSON.stringify({offices:output.offices.features.length,sha256:output.metadata.inventory_sha256}));

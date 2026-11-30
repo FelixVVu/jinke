@@ -27,6 +27,7 @@ TOWER = re.compile(r'(?:[A-Z]|[一二三四五六七八九十\d]+)(?:号?(?:楼|
 FLOOR = re.compile(r'^\d+楼$')
 MULTI = re.compile(r'\d+\s*[-~至、]\s*\d+号|(?:号|弄)\s*[、;；/]\s*\d+号')
 DIRS = ['浦东新区','黄浦区','徐汇区','长宁区','静安区','普陀区','虹口区','杨浦区','闵行区','宝山区','嘉定区','金山区','松江区','青浦区','奉贤区','崇明区']
+BRAND_STOP = {'上海','中国','科技','集团','股份','有限','公司','中心','研发','办公','投资','发展'}
 
 
 def norm(v):
@@ -53,6 +54,11 @@ def getjson(p):
 
 def tower_ids(s):
     return {i.upper() for i in TOWER.findall(norm(s)) if not FLOOR.fullmatch(i)}
+
+def brand_tokens(s):
+    han=''.join(re.findall(r'[\u3400-\u9fff]+',norm(s)))
+    return {han[i:i+n] for n in range(2,min(6,len(han))+1) for i in range(len(han)-n+1)
+            if han[i:i+n] not in BRAND_STOP}
 
 
 def road_keys(addr,roads):
@@ -130,7 +136,10 @@ class Index:
             if len(hits)==1:self.street[key].append((int(hits[0]),ref))
             else:self.blocked[key].append(ref)
         self.roadnames=set(self.road_geoms)|{k[0] for k in self.street}
-        self.pins=defaultdict(list);self.municipal={}
+        self.pins=defaultdict(list);self.municipal={};self.municipal_names={}
+        self.aliases=[]
+        for _,name,_,tag in self.rows:
+            self.aliases.append({norm(x) for x in [name,tag.get('name:zh'),tag.get('name:en'),tag.get('brand'),tag.get('operator')] if x})
 
     def district(self,i):
         if i not in self.district_cache:
@@ -162,6 +171,15 @@ class Index:
         hit=named_refs(s,start,self.names); tagsites=self.street.get(key,[])
         if self.blocked.get(key):return None,'ambiguous_address_nodes'
         cityids=self.municipal.get((rd,num),[])
+        tripod=False
+        if not hit and not cityids and (municipal:=self.municipal_names.get((rd,num))):
+            tokens=brand_tokens(c['name'])
+            candidates=[]
+            for i,aliases in enumerate(self.aliases):
+                common={t for t in tokens if any(t in norm(m) for m in municipal) and any(t in a for a in aliases)}
+                if common:candidates.append((i,max(common,key=len)))
+            if len(candidates)==1:
+                cityids=[candidates[0][0]];tripod=True
         ids={x[0] for x in tagsites}|set(cityids)
         if len(ids)>1:return None,'multiple_buildings_at_address'
         if len(hit)>1:return None,'multiple_named_buildings'
@@ -178,7 +196,8 @@ class Index:
         # Explicit, contradictory OSM tags override any matching name/road.
         if tag.get('addr:street') and norm(tag['addr:street'])!=rd or tag.get('addr:housenumber') and norm(tag['addr:housenumber']).rstrip('号')!=num:return None,'building_address_conflict'
         anchors=[ident]
-        if cityids and not tagsites:method='municipal_civic_and_named_footprint';anchors+=['pudong-register:'+municipal_hash]
+        if tripod:method='municipal_brand_tripod';anchors+=['pudong-register:'+municipal_hash]
+        elif cityids and not tagsites:method='municipal_civic_and_named_footprint';anchors+=['pudong-register:'+municipal_hash]
         elif ids:method='exact_addressed_footprint';anchors += sorted({t[1] for t in tagsites if t[1]!=ident})
         elif pids:=self.pins.get((i,rd,num,mark)):method='named_footprint_and_inside_address_pin';anchors+=sorted(set(pids))
         else:
@@ -200,7 +219,11 @@ def main(scale):
     meta=extract(pbf,folder)
     ix=Index(*(getjson(folder/(k+'.geojson'))['features'] for k in ['footprints','roads','doors']),getjson(Path('data/economy/shanghai-district-boundaries.geojson'))['features'])
     history=getjson(scale.parent/'external-pass-20261120-final/audit/review-history.json')
-    for addr,names in pairs(scale/'law/geo/municipal.pdf').items():
+    municipal_path=scale/'law/geo/municipal.pdf'
+    if not municipal_path.exists():
+        municipal_path=scale.parent/'scale-v26/law/geo/municipal.pdf'
+    for addr,names in pairs(municipal_path).items():
+        ix.municipal_names[addr]=names
         if len(names)!=1:continue
         ids=ix.names.get(next(iter(names)),[])
         if len(ids)==1 and ix.district(ids[0])=='浦东新区':ix.municipal[addr]=ids
