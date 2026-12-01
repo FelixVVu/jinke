@@ -20,6 +20,7 @@ def parse(file,name):
     addrs={n(a) for a in addrs if '上海' in a and re.search(r'\d+\s*(号|弄)',a) and not re.search('注册地址|邮政编码|联系地址',a)}
     return next(iter(addrs)) if len(addrs)==1 else None
 def run(root,live=False):
+    if live: raise ValueError('Legacy acquisition retired. Use bulk/run.py; offline replay is unchanged.')
     root.mkdir(parents=True,exist_ok=True);docs=root/'pages';docs.mkdir(exist_ok=True)
     cp=root/'checkpoint.json'
     with (root/'.lock').open('w') as lock:

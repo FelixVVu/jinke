@@ -1,0 +1,45 @@
+name: Company Access structured directories (review staging)
+on:
+  push:
+    branches: ['review/company-access-scaffold']
+    paths: ['scripts/company-access/bulk/editions.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jinke-pr20-bulk-directories
+  cancel-in-progress: false
+jobs:
+  screen:
+    if: >-
+      github.repository == 'FelixVVu/jinke' && github.run_attempt == 1 &&
+      github.ref == 'refs/heads/review/company-access-scaffold'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install small directory reader
+        run: |
+          python -m pip install 'openpyxl==3.1.5'
+          command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
+      - name: Restore prior receipt or stop on missing history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/company-access/bulk/restore.py
+      - name: Extract and screen bounded directories
+        run: python scripts/company-access/bulk/run.py offline-output/bulk-action --current-operator --carry-benchmark
+      - name: Retain receipts and public row locators only
+        if: ${{ !cancelled() && hashFiles('offline-output/bulk-action/checkpoint.json') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bulk-receipt-${{ github.run_id }}
+          retention-days: 90
+          if-no-files-found: error
+          path: |
+            offline-output/bulk-action/checkpoint.json
+            offline-output/bulk-action/metrics.json
+            offline-output/bulk-action/candidate-locators.json

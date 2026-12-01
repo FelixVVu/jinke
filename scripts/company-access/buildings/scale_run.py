@@ -4,6 +4,7 @@ import sys,subprocess,os,fcntl
 ROOT=Path('offline-output/company-access')
 BIN=Path(__file__).resolve().parent
 def run(root,live=False):
+    if live: raise ValueError('Legacy acquisition retired. Use bulk/run.py; offline replay is unchanged.')
     root.mkdir(parents=True,exist_ok=True)
     with (root/'.run.lock').open('w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)

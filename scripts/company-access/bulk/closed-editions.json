@@ -1,0 +1,60 @@
+{
+  "editions": {
+    "c7671465": {
+      "signature": "66ba068423cf4685d9ebbcc4cabd6dde6a6ce5dd5218ce7e097c36cf2b674d85",
+      "state": "closed_private_benchmark"
+    },
+    "german-centre-2026-12": {
+      "signature": "d31ab4181719f5951f6656b58ad014e5db7e17b1384e6fe56a1206c437035e18",
+      "state": "closed_private_benchmark"
+    },
+    "municipal-2026-04": {
+      "signature": "e7564c898f39616089c8866785e6d8f7cc30e33d2c7b36b72a1011d14897b117",
+      "state": "closed_private_benchmark"
+    }
+  },
+  "families": {
+    "cpa-directory": "paused",
+    "fund-register": "paused"
+  },
+  "seen": {
+    "003f96b5b610677c1b9cd3df50a5df6becf57ce860b3f42d1300c45b8bd60004": "municipal-2026-04",
+    "0b1ecec46ae825faaf3edf894657cc5a46df76dbe05b804b5c91daab1eb6294d": "municipal-2026-04",
+    "0fe4c7646cbbd6ce376c72784966d6fb3fe09f9de2a600ab3b0adebdbac82fee": "c7671465",
+    "1297fe522745d418bdb5f665efed08a473deaad174d948f229d6f9a1d09499fe": "municipal-2026-04",
+    "137705da9dfe3e186f1fb5cc66b51a30b802f44303ff88b94abb1ae9571b1a4f": "c7671465",
+    "267afaca5662d21037975d7ec4b04c374fb552312ca20e4222bf48045f2dc763": "german-centre-2026-12",
+    "3788f5782361966a641e6c24caa583c4eed585fd6f09ee108cedda1ed7e59515": "municipal-2026-04",
+    "3bac8701987c61057650c656c6555351c769787875fb42cd9021785e0983b8fe": "german-centre-2026-12",
+    "3d76a4f42ae57d95fc7f1733544a88e2acea6a4e76216a0b3a68845c37b70b42": "german-centre-2026-12",
+    "3ebe64b3849381f2efb48fb45b5e14f271a590a4ca733775ea4bbe1926a3feb3": "municipal-2026-04",
+    "4a182dab5fad4863d344da1d6b3bac77ea36576f750245904295c1a415f842d2": "municipal-2026-04",
+    "4afe69757ab10e3e03e65ccd0f5e63645ab9a097ee551c7bd4b8700491e3ed92": "german-centre-2026-12",
+    "4bdf54f8b1f7b84d07290a925b9a2f7018052a89059573f41400ce898cdf82a6": "municipal-2026-04",
+    "4e302f62ef625c48f8d5d16128779f3dc2a1b02a872bd148b531de872300905a": "german-centre-2026-12",
+    "523a9fc28ffb63dfb9e4609fbb35182bdafa0f5bab984e8b70e2092e63d1e133": "municipal-2026-04",
+    "5665f0d240b3a29c7420a57b38a7fc4654f42671766c0c4069f2cbcd2a5dd8d6": "municipal-2026-04",
+    "60dc40c34b9ad3fa6575f015df8510e63d574158830b23acdfcab4cabfba9772": "german-centre-2026-12",
+    "62d62f6d9c933b13d9616cb7cf74f74a54e4d0b5ca2239dd3ab9cfb28b835f2d": "c7671465",
+    "7223819d849199dec1072a27e4b9ed98a24fe63ddf14732e2cf8dddc194c012d": "german-centre-2026-12",
+    "741e9f5b1c6119d981b766eb2b3776433dfc6327e6414577f6170002e748a0a1": "municipal-2026-04",
+    "74e15e847174832e21cca6befbd48e26d042d7a9cfaf3e33e0f0c70789fd8303": "municipal-2026-04",
+    "781526b726f7d8830a3fdcbdd341c87bdb6095ebb9859aa6ebf245a8a1ecd359": "german-centre-2026-12",
+    "7d8ac25fea3c761db19ca75db785a41acdc46010151509c5f738b924543a34dc": "german-centre-2026-12",
+    "8354daf085ade5914a873bcdf2a969b86f40305669911606a8f0e94ccb165352": "municipal-2026-04",
+    "8ce670d4248fb36e5550a671a1f7d114378202fe6f868146f780c861258b177e": "german-centre-2026-12",
+    "a676f327d42f74d454dab418aaacddaa5c2efaa8855f6e4ee28eecc20936f10f": "german-centre-2026-12",
+    "b04a176b604ce751d7456d7e2a61cdee216e67a2a6439b0995f5db5ba1d945ba": "german-centre-2026-12",
+    "b48b4e46e14d4563f71caddf9db34b4adf1e6e3406ed4bbc2c3ef378650ce538": "german-centre-2026-12",
+    "c4909f44fe7cfb8b588b7606c8b434557f1636400d343c46d551237aafe33b65": "municipal-2026-04",
+    "dbb568f479ae3cc11dba74d2e28e30f5326c20c82d03720ac531b2af8500b6dc": "german-centre-2026-12",
+    "dcc07ad3c07f65129a0b41d99f94e998b7229af08edf3efcb9b45e0f07b9c5be": "german-centre-2026-12",
+    "de8e2c6fbdf70ef8a027fd961dd8acbf490bc6c6746a921115143077165733e7": "german-centre-2026-12",
+    "df08eecfb29d5b09dbc5ed9594c64531d0df8b1921a139d7bf87e1c37bb9dec7": "german-centre-2026-12",
+    "e18f18e55ff37a97b29bbf689b12ff0ea794755e3901e0ce80e49878b0c8c3b2": "german-centre-2026-12",
+    "e23e2ddfe6bcfe238a9820cae364d0a90dde8c1c97704ab9cfbd4324f0c4125d": "german-centre-2026-12",
+    "e6406e51fa5366e75094f23b142a3219bccf62c85dfeb064b39b3a647b7109e5": "german-centre-2026-12",
+    "e69f2deaf603bf46f973a150f9abeeda37a366b026f122838d8911e6118de176": "c7671465",
+    "f5442effc98d4b4360aa2cc241630937c35301009e36efd8071e5b99358b7bf1": "municipal-2026-04"
+  }
+}

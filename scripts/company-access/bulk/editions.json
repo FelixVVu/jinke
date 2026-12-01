@@ -1,0 +1,53 @@
+[
+  {
+    "family": "single-site-tenants",
+    "edition": "german-centre-2026-12",
+    "documents": [
+      {
+        "url": "https://www.germancentreshanghai.com/wp-content/uploads/Tenant-List_de-en-cn.pdf",
+        "sha256": "60139c40b5b42b3e0f38ac195b9f7069faa2cdcdce5ff2581cae2e7f48bdc34a",
+        "file": "rolling.pdf"
+      },
+      {
+        "url": "https://www.germancentreshanghai.com/zh-hans/shangwuxiezilou/zuhugainian/",
+        "sha256": "da5ce5ef7a0f18b512f0aa3dad1afb1021e87bea63c703bf56ba7ab738c9dd58",
+        "file": "gc-cn.html"
+      }
+    ]
+  },
+  {
+    "family": "cpa-directory",
+    "edition": "municipal-2026-04",
+    "documents": [
+      {
+        "url": "https://english.shanghai.gov.cn/en-Accounting/20260410/db5626cd228a466987bec9169d26c0cd.html",
+        "sha256": "c3ed1fbab264269ad273d6a2ee6dd4cff8920190f4eb6c26872c8e7eee1adfab",
+        "file": "accountants.html"
+      }
+    ]
+  },
+  {
+    "family": "fund-register",
+    "edition": "c7671465",
+    "title": "基金管理公司名录(截至2026年10月底)",
+    "documents": [
+      {
+        "url": "https://www.csrc.gov.cn/shanghai/c103856/c7671465/7671465/files/%E4%B8%8A%E6%B5%B7%E8%BE%96%E5%8C%BA%E5%9F%BA%E9%87%91%E7%AE%A1%E7%90%86%E5%85%AC%E5%8F%B8%E5%90%8D%E5%BD%95(%E6%88%AA%E8%87%B32026%E5%B9%B410%E6%9C%88%E5%BA%95).xlsx",
+        "sha256": "bf4f4b88deab8b0c22d6f7a353f1d02460b7812e1762ec187475396c8a6277f8",
+        "file": "c7671465.xlsx"
+      }
+    ]
+  },
+  {
+    "family": "fund-register",
+    "edition": "c7671468",
+    "title": "基金管理公司从事特定客户资产管理业务子公司名录(截至2026年10月底)",
+    "documents": [
+      {
+        "url": "https://www.csrc.gov.cn/shanghai/c103856/c7671468/7671468/files/%E4%B8%8A%E6%B5%B7%E8%BE%96%E5%8C%BA%E5%9F%BA%E9%87%91%E7%AE%A1%E7%90%86%E5%85%AC%E5%8F%B8%E4%BB%8E%E4%BA%8B%E7%89%B9%E5%AE%9A%E5%AE%A2%E6%88%B7%E8%B5%84%E4%BA%A7%E7%AE%A1%E7%90%86%E4%B8%9A%E5%8A%A1%E5%AD%90%E5%85%AC%E5%8F%B8%E5%90%8D%E5%BD%95%EF%BC%88%E6%88%AA%E8%87%B32026%E5%B9%B410%E6%9C%88%E5%BA%95%EF%BC%89.xlsx",
+        "sha256": "82dc8a5a29d34c0c3a9bf572c7ffcdaa57551d8f3fdef9f19249703ad3864570",
+        "file": "c7671468.xlsx"
+      }
+    ]
+  }
+]

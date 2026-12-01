@@ -15,6 +15,7 @@ def fetch(args,target,limit):
     if p.returncode:tmp.unlink(missing_ok=True);return False
     os.replace(tmp,target);return True
 def run(root,previous,live=False):
+    if live: raise ValueError('Legacy acquisition retired. Use bulk/run.py; offline replay is unchanged.')
     root.mkdir(parents=True,exist_ok=True);docs=root/'pages';docs.mkdir(exist_ok=True)
     old=json.loads((previous/'checkpoint.json').read_bytes())
     ids={r['code']:r['orgId'] for r in json.loads((previous/'issuers.json').read_bytes())['stockList']}
