@@ -12,7 +12,8 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-from sources import ADAPTERS, clean, match
+from sources import ADAPTERS, clean
+from address import load as load_geocoder
 from capture import dump
 
 B=Path(__file__).resolve().parent
@@ -67,7 +68,12 @@ def candidates(edition,paths,index,asof,private):
         if r['reason']:continue
         if edition['family']=='single-site-tenants':
             r['anchor']=index['operator']
-        else:r['anchor'],r['reason']=match(r['address'],index['rows'])
+        else:
+            anchor,reason=load_geocoder().match(r['address'],edition['family'])
+            if anchor and anchor['method']=='named_road_only':
+                r['suggested_site']=anchor['site'];reason='street_number_not_corroborated'
+            elif anchor:r['anchor']=anchor
+            r['reason']=reason
     names=Counter(identity(r['name']) for r in rows)
     for r in rows:
         if not r['reason'] and names[identity(r['name'])]>1:
@@ -84,7 +90,7 @@ def run(root,asof,cache=None,private=None,editions=None,current_operator=False,c
     index=json.loads(index_path.read_bytes())
     # Pin policy, geometry and the absence/presence of the private veto in separate checkpoints.
     guard=fingerprint([VERSION, bool(private), carry_benchmark, *[sha256(p.read_bytes()).hexdigest() for p in
-        [index_path,B/'sources.py',B/'check.mjs',B/'run.py', B.parent/'buildings/civic.py', B.parent/'buildings/extract.py',
+        [index_path,B/'address.py',B/'address-index.sha256',B/'sources.py',B/'check.mjs',B/'run.py', B.parent/'buildings/civic.py', B.parent/'buildings/extract.py',
          B.parent/'buildings/release.mjs',B.parent/'common.mjs',Path('web/src/company-access/model.js'),
          Path('web/public/data/reach-areas.geojson')]]])
     manifest=editions if editions is not None else json.loads((B/'editions.json').read_bytes())
@@ -103,6 +109,12 @@ def run(root,asof,cache=None,private=None,editions=None,current_operator=False,c
             seed=json.loads((B/'closed-editions.json').read_bytes())
             db.update(editions=seed['editions'],families=seed['families'],seen=seed['seen'])
             dump(ledger,db)
+        old={ (False,True):'e23bf7eb6c23ce79c724c554fbb9da162c611f3639f63922bd22422e7fb76128',
+              (False,False):'a71220a9474cd23f7de4a9da15aadd1c9c7169acb984c6c65be5af5f92402fbc',
+              (True,True):'edb6235d273db04f8e9dd957ef0fa78b942d212d3a7f8229ec00a25740018c95',
+              (True,False):'e8362dfd447d2994eb6f6e273025eff0da0f88a4d8a064bc3e19926140d12d0e'}
+        if db['guard']==old[(bool(private),carry_benchmark)]:
+            db.update(previous_guard=db['guard'],guard=guard);dump(ledger,db)
         if db['guard']!=guard:raise ValueError('Policy/input change: explicit checkpoint migration required')
         save=lambda: dump(ledger,db)
         metrics=dict(requests=0,download_bytes=0,processed_rows=0,skipped_editions=0,low_yield_skips=0)
