@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: python -m pip install 'openpyxl==3.1.5' 'pytest==8.3.4'
+      - run: python -m pip install 'openpyxl==3.1.5' 'pytest==8.3.4' 'pandas==2.2.3' 'lxml==6.2.0'
       - run: python -m pytest -q tests/test_bulk_directories.py tests/test_company_address.py
       - name: Replay real directory addresses and compare sealed reference footprints
         run: python scripts/company-access/bulk/benchmark_address.py | tee -a "$GITHUB_STEP_SUMMARY"
