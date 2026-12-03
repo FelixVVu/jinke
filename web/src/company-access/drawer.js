@@ -1,3 +1,4 @@
+import {labels} from './tiers.js';
 import {auditGroup} from './identity-audit.js';
 import {createCompanySearchIndex} from './search.js';
 import {candidateStatusLabel,reviewCandidateHref} from './candidate-search.js';
@@ -29,13 +30,15 @@ export class CompanyDrawer {
     this.browse=selection.kind==='inventory';
     this.offices=['cluster','inventory'].includes(selection.kind)?selection.offices:[selection];this.selected=selection.kind==='cluster'?null:selection.id;
     this.heading.textContent=selection.kind==='cluster'?`${this.offices.length} offices in this cluster`:'Office details';
+    if(selection.tier)this.heading.textContent=labels[selection.tier]+(selection.kind==='cluster'?' · '+this.offices.length+' 个地点':' · 地点详情');
     this.input.value='';this.element.hidden=false;this.render();this.input.focus({preventScroll:true});
   }
   render(){
     const searching=this.input.value.trim()||this.browse;
     const visible=searchOffices(searching?[...this.candidates.filter(c=>c.priority_evidence),...this.inventory,...this.candidates.filter(c=>!c.priority_evidence)]:this.offices,this.input.value),doc=this.element.ownerDocument;
     const approved=visible.filter(o=>o.kind!=='candidate').length;
-    this.count.textContent=`${approved} 已批准（当前范围） · ${visible.length-approved} 候选（全部范围）${visible.length>60?' · 显示前60条，请搜索缩小范围':''}`;this.list.replaceChildren();
+    this.count.textContent=`${approved} 已批准（当前范围） · ${visible.length-approved} 候选（全部范围）${visible.length>60?' · 显示前60条，请搜索缩小范围':''}`;if(this.inventory.some(r=>r.tier)||this.candidates.some(r=>r.tier)||this.tierMode)this.count.textContent=Object.entries(labels).map(([k,label])=>label+' '+visible.filter(r=>r.tier===k).length).join(' · ')+(visible.length>60?' · 显示前60条':'');
+    this.list.replaceChildren();
     const text=(parent,tag,value,className)=>{const e=doc.createElement(tag);e.textContent=value;if(className)e.className=className;parent.append(e);return e;};
     if(!visible.length)text(this.list,'p','No matching offices. Try a different name or address.','company-drawer-empty');
     let previousGroup=null;
@@ -45,8 +48,8 @@ export class CompanyDrawer {
       const card=doc.createElement('button');card.type='button';card.className='company-office-card';card.setAttribute('aria-pressed',String(this.selected===office.id));
       text(card,'strong',office.company_name,'company-office-name');text(card,'span',office.address||'Address not supplied','company-office-address');
       const candidate=office.kind==='candidate';
-      text(card,'span',candidate?candidateStatusLabel(office):'已批准办公室','company-review-badge');
-      text(card,'span',`${office.district||'Unknown district'} · ${candidate?'AMap地点，尚未批准为办公室':confidence[office.location_confidence]||office.location_confidence}`,'company-office-meta');
+      text(card,'span',office.tier?(labels[office.tier]+(office.tier==='candidate'&&office.amap_poi_id?' · '+candidateStatusLabel(office):'')):candidate?candidateStatusLabel(office):'已批准办公室','company-review-badge');
+      text(card,'span',`${office.district||'Unknown district'} · ${office.provider?office.provider+' · '+(office.provider_type||'来源标注'):candidate?'AMap地点，尚未批准为办公室':confidence[office.location_confidence]||office.location_confidence}`,'company-office-meta');
       if(candidate){
         card.classList.add('company-candidate-card');
         const minutes=this.limit==='all'?50:this.limit;
@@ -60,7 +63,8 @@ export class CompanyDrawer {
       if(office.sector)text(card,'span',office.sector,'company-office-meta');
       card.addEventListener('click',()=>{this.selected=office.id;for(const child of this.list.children)child.setAttribute('aria-pressed','false');card.setAttribute('aria-pressed','true');candidate?this.onCandidate(office):this.onHighlight(office.id);});
       this.list.append(card);
-      if(candidate){const a=text(this.list,'a',office.locked?'查看已锁定决定与证据 ↗':'定位后进入审核 ↗','company-review-link');a.href=reviewCandidateHref(office.amap_poi_id);a.target='_blank';a.rel='noopener';}
+      if(office.provider&&office.source_url){const src=text(this.list,'a','查看来源 ↗','company-review-link');src.href=office.source_url;src.target='_blank';src.rel='noopener';}
+      if(candidate&&office.amap_poi_id){const a=text(this.list,'a',office.locked?'查看已锁定决定与证据 ↗':'定位后进入审核 ↗','company-review-link');a.href=reviewCandidateHref(office.amap_poi_id);a.target='_blank';a.rel='noopener';}
     }
   }
   sync(limit,visible){if(this.limit!==limit||!visible)this.close();this.limit=limit;}
