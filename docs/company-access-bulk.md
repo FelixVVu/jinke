@@ -1,6 +1,6 @@
 # Bulk directory screening on PR #20
 
-Routine screening is code, not a research session. No schedule, AI calls, AMap key, paid search, annual-report lookup or company-by-company fallback. The acquisition unit is an edition of a structured directory. The workflow is read-only and cannot deploy or promote an office. The review inventory stays at v27.
+Routine screening is code, not a research session. No schedule, AI calls, AMap key, paid search, annual-report lookup or company-by-company fallback. The acquisition unit is an edition of a structured directory. The workflow is read-only and cannot deploy or promote an office. For the current review inventory and measured corporate-source yield, see [the corporate benchmark](company-access-corporate-sources.md).
 
 ## What can enter staging
 

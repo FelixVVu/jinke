@@ -2,7 +2,7 @@ name: Company Access address replay
 on:
   push:
     branches: ['review/company-access-scaffold']
-    paths: ['scripts/company-access/bulk/**', 'tests/test_company_address.py', '.github/workflows/company-access-address.yml']
+    paths: ['scripts/company-access/bulk/**', '!scripts/company-access/bulk/corporate/**', 'tests/test_company_address.py', '.github/workflows/company-access-address.yml']
 permissions:
   contents: read
 jobs:

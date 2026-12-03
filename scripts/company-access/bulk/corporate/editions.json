@@ -1,0 +1,26 @@
+{
+  "gleif-zj.json": {
+    "url": "https://api.gleif.org/api/v1/lei-records?filter%5Bfulltext%5D=%E5%BC%A0%E6%B1%9F&page%5Bsize%5D=200",
+    "adapter": "gleif",
+    "sha256": "67846b310b4d3c835dd45e5354ca56b34d3474a9d2b4d05e1500dbad71dff4b9",
+    "max_bytes": 6000000
+  },
+  "hr-aug.html": {
+    "url": "https://rsj.sh.gov.cn/dzb/rsj/2026-08-06/aid/03-03.html",
+    "adapter": "workplaces",
+    "sha256": "46317177a56f622cc1c7f25da34be1c3ea96ea2e736190771810ca08b9c430d0",
+    "max_bytes": 600000
+  },
+  "hr-sep.html": {
+    "url": "https://rsj.sh.gov.cn/dzb/rsj/2026-09-10/aid/03-02.html",
+    "adapter": "workplaces",
+    "sha256": "d2b486c0ea857f9857f73055becbe6a2bf2bfe252743681abb340f46cc157b00",
+    "max_bytes": 600000
+  },
+  "cqc.pdf": {
+    "adapter": "lab_register",
+    "url": "https://www.cqc.com.cn/www/upload/file/2026-09/1788429051323.pdf",
+    "sha256": "749143c5d8929e16a9d474bfc480919201ddec9255e709451ab13674c32608e4",
+    "max_bytes": 3000000
+  }
+}

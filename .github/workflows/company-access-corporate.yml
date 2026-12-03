@@ -1,0 +1,20 @@
+name: Company Access corporate source replay
+on:
+  push:
+    branches: ['review/company-access-scaffold']
+    paths: ['scripts/company-access/bulk/corporate/benchmark.json']
+permissions:
+  contents: read
+jobs:
+  sealed-edition:
+    if: github.repository == 'FelixVVu/jinke' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python -m pip install 'pyarrow==26.0.1' 'lxml==6.2.0' 'pytest==8.3.4'
+      - run: python -m pytest -q tests/test_corporate_sources.py
+      - run: python scripts/company-access/bulk/corporate/replay.py offline-output/corporate
+      - run: node --test tests/company-access.test.mjs tests/office-employment-data.test.mjs
