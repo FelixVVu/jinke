@@ -26,7 +26,7 @@ export function companyPanelState(output,limit){
   return {enabled:true,message:`Reviewed pilots · REVIEW ONLY · ${record.office_count} identified offices · within ${minutes} minutes${limit==='all'?' (All reach view)':''}. Limited sampling; missing inventory does not mean no offices.`};
 }
 const line=(root,text,tag='p')=>{const el=root.ownerDocument.createElement(tag);el.textContent=text;root.append(el);return el;};
-const confidenceLabel={verified:'Verified physical office',building:'Reviewed mapped office',approximate:'Approximate location'};
+const confidenceLabel={verified:'Verified physical office',building:'Reviewed mapped office',address:'Corroborated office address',approximate:'Approximate location'};
 export function renderCompanyPanel(root,output,limit){
   const view=companyPanelState(output,limit);root.querySelector('#companyAccessStatus').textContent=view.message;
   const toggle=root.querySelector('#showCompanyOffices');toggle.disabled=!view.enabled;if(!view.enabled)toggle.checked=false;

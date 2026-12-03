@@ -8,6 +8,7 @@ import tempfile
 import time
 from address import HERE,load
 from sources import match
+from premises import resolve
 
 def benchmark(private=None):
     rows=json.loads((HERE/'address-benchmark.json').read_bytes())
@@ -19,14 +20,18 @@ def benchmark(private=None):
         assert len(names)==len(rows)
     result={}
     operator_matches=sum(f=='operator' and reason in {'prior_identity_overlap','staged_mapped_office'} for f,_,reason,_ in rows)
-    for version in ['before','after']:
+    for version in ['before','after','register']:
         start=time.perf_counter()
-        engine=load() if version=='after' else None
+        engine=load() if version!='before' else None
         counts=Counter();out=[]
         for n,(fam,addr,prev,gold) in enumerate(rows):
             if private:assert names[n]['address']==addr and names[n]['reason']==prev
             if fam=='operator' or prev=='missing_office_fields':continue
-            s,_=engine.match(addr,fam) if engine else match(addr,old)
+            s,why=engine.match(addr,fam) if engine else match(addr,old)
+            if version=='register' and (not s or s.get('method')=='named_road_only') and why not in ('district_conflict','building_address_conflict','name_civic_conflict'):
+                candidate,_=resolve(addr,fam)
+                if candidate and candidate['precision']!='campus':
+                    s=candidate;counts['new_'+s['precision']]+=1
             if gold:counts['reference_rows']+=1
             if not s:continue
             if s.get('method')=='named_road_only':
@@ -44,6 +49,7 @@ def benchmark(private=None):
         result[version]=dict(counts,seconds=round(time.perf_counter()-start,4))
     assert len(rows)==554 and result['before']['in_reach']==38
     assert not result['after'].get('wrong') and result['after']['bound']>result['before']['bound']
+    assert result['register']['in_reach']==45 and not result['register'].get('wrong')
     return result
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--private',nargs=2,type=Path)

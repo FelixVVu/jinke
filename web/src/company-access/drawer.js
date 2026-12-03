@@ -1,7 +1,7 @@
 import {auditGroup} from './identity-audit.js';
 import {createCompanySearchIndex} from './search.js';
 import {candidateStatusLabel,reviewCandidateHref} from './candidate-search.js';
-const confidence={verified:'Verified physical office',building:'Reviewed mapped office',approximate:'Approximate location'};
+const confidence={verified:'Verified physical office',building:'Reviewed mapped office',address:'Corroborated office address',approximate:'Approximate location'};
 export function searchOffices(offices,query){
   return createCompanySearchIndex(offices)(query);
 }

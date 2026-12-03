@@ -1,7 +1,7 @@
 import { compare, distance, idFor } from './common.mjs';
 export const entityKey = r => r.raw.company_identity ? `reviewed:${r.raw.company_identity.id}` : `name:${r.normalized.normalized_name}`;
 export const officeKey = r => r.raw.office_identity ? `reviewed-office:${r.raw.office_identity.id}` : JSON.stringify([entityKey(r),r.normalized.address_key]);
-const confidenceRank = { verified: 0, building: 1, approximate: 2 };
+const confidenceRank = { verified: 0, building: 1, address: 2, approximate: 3 };
 export function preference(a,b) {
   return confidenceRank[a.location.location_confidence] - confidenceRank[b.location.location_confidence] ||
     Number(b.industry.industry_code !== null) - Number(a.industry.industry_code !== null) ||

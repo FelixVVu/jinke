@@ -18,7 +18,7 @@ export const officeSchema = {
     district: nullableText, address: text, building_name: nullableText,
     hub_id: nullableText, hub_name: nullableText,
     industry_code: nullableText, sector: nullableText,
-    location_confidence: { enum: ['verified', 'building', 'approximate'] },
+    location_confidence: { enum: ['verified', 'building', 'address', 'approximate'] },
     source_type: { enum: ['company_website', 'building_directory', 'government', 'licensed_poi', 'osm', 'other'] },
     source_id: text, source_url: { type: 'string', format: 'uri' },
     verified_at: { type: ['string', 'null'], format: 'date-time' },

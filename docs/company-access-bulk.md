@@ -44,3 +44,27 @@ Rebuild the compact index with `python scripts/company-access/bulk/build_address
 Run `python scripts/company-access/bulk/benchmark_address.py` on the branch or in the **Company Access address replay** Actions job. Its input contains public directory addresses and dispositions only, without company identities; reference IDs come from earlier sealed matches. For the identity veto, append `--private BULK_V1_ROWS_DIR SEALED_LEDGERS`. For the full private extraction run, use the original three editions and fresh replay state; leave all original acquisition checkpoints intact.
 
 On the unchanged 554-row cohort, civic building bindings rose 20 → 25; exact in-reach matches including operator rows rose 38 → 43. Civic matches spanned 10 → 13 reporting cells. Four matches recovered the original 398-record bucket; one recovered an unresolved building/unit. All five hit prior identities. New approved offices / newly occupied inventory cells: 0 / 0. Two earlier operator candidates remain staged. Of 41 civic rows with prior reference footprint IDs, agreement increased from 18 to 23 with no conflicting ID returned. This is a known-answer regression set, not an independent estimate of citywide accuracy. A further 14 named footprints lack civic-number corroboration and remain held. The full private replay processed 554 rows in 0.81 s against 0.98 s previously (single local observations, excluding index construction); both used zero new source or paid API calls. No Work or Actions timer.
+
+### Premises register: building, civic address and campus
+
+This second pass reuses the 1,589-lead footprint index, its cached provider cross-checks and the exact WGS84 reach geometry. The separate address layer indexes 2,821 Shanghai OSM address nodes at 2,536 civic keys. A single operator directory adds 11 named premises at nine addresses. The [property owner](https://www.swireproperties.com/zh-cn/portfolio/current-developments/hkri-taikoo-hui/hkri-centre-two/) supplies the short tower alias for 香港兴业中心二座. Source URLs and edition digests are in `bulk/property_editions.json`. OSM-derived data © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright).
+
+* **Building:** independently corroborated named footprint, retained as a mapped office.
+* **Address:** the regulator or practicing-office directory supplies the operating address; an independent civic point or operator tower entry supplies coordinates. Specific tower qualifiers must agree. Operator coordinate pairs must agree with Jinke’s GCJ inverse, agree with the named district, and pass the register’s independent datum controls. Registration alone, a shop, a nearby building, or a shared number with an unresolved tower cannot qualify. Do not interpret an address coordinate as a verified visit, entrance or suite coordinate.
+* **Campus:** a matched campus without a resolved office building stays in offline holds and never contributes to precise office counts. Unknowns are not empty areas.
+
+From the repository root, the ordinary public replay needs no private inputs, API keys, GIS package or HTTP requests:
+
+    python scripts/company-access/bulk/benchmark_address.py
+
+Private rebuild (the first two commands are unnecessary for ordinary replay; compiling geometry requires Shapely):
+
+    python scripts/company-access/bulk/property_capture.py offline-output/register
+    python scripts/company-access/bulk/premises.py offline-output/recovered offline-output/register/operator.html offline-output/register/hkri.html
+    python scripts/company-access/bulk/premises_batch.py offline-output/address-private-run offline-output/ledgers offline-output/register/replay
+
+The batch ranks unresolved civic keys by demand, retains district, tower and suite qualifiers, and writes an address-demand queue and reason-coded holds. The sources are sealed; stop on a changed edition. At most two fixed HTTPS downloads, no pagination, retries or individual company searches. Live AMap geocoding has a **zero-request budget**: no confirmed free entitlement and durable register-use permission have been supplied. The cache-only resolver does not need the credential. Reopen capture only for a new edition or address register with evidenced coverage of demanded keys.
+
+The reviewed replay uses the original 554 rows. Compared with the preceding matcher, non-operator address matches rise from 25 to 27 and in-reach directory rows from 43 to 45. Both additional rows previously lacked a bound tower; no additional rows from the original 398 missing-footprint bucket were resolved in this batch. On 41 historical footprint references, both versions return 23 exact IDs, zero conflicting IDs and 18 unmatched. Those references do not measure population accuracy for the new address tier. Three control towers have operator-to-OSM offsets of 4.9, 22.6 and 25.5 m; each new office has a regulator-listed suite and a corroborated tower but no independent suite-coordinate survey.
+
+A sealed private replay independently checks historical and pending identities, the 35 m reach-boundary margin and all baseline features, then runs the canonical ingestion and reconciliation. Two address-level additions (676 → 678), at one previously covered cell; cumulative counts 82/290/573/628/678. The public CI uses only the address projection; it cannot publish offices from the private ledgers. The release seal pins this batch specifically; other datasets require their own source and historical seals.

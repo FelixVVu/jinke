@@ -176,6 +176,7 @@
             "government_office",
             "map_poi",
             "office_building",
+            "operating_address",
             "registered_address",
             "weak"
           ]
