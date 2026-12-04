@@ -1,4 +1,5 @@
 // Review overlay only. Refuse any other checkout, edition or unsealed projection.
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';import path from 'node:path';
 import {sha256} from '../common.mjs';
 const [root,batch]=process.argv.slice(2),read=p=>JSON.parse(fs.readFileSync(p));
@@ -12,8 +13,10 @@ const dst=path.join(target,'tiers');fs.mkdirSync(dst,{recursive:true});
 for(const n of Object.keys(seal))fs.copyFileSync(path.join(batch,n),path.join(dst,n));
 fs.cpSync('scripts/company-access/tiers/licenses',path.join(dst,'licenses'),{recursive:true});
 fs.copyFileSync('scripts/company-access/tiers/sources.html',path.join(dst,'sources.html'));
-for(const n of ['main.js','company-access/tiers.js','company-access/search.js','company-access/drawer.js'])
+for(const n of ['main.js','company-access/tiers.js','company-access/directory.js','company-access/search.js','company-access/drawer.js'])
  fs.copyFileSync('web/src/'+n,path.join(dist,'web/src',n));
 const index=path.join(dist,'index.html'),html=fs.readFileSync(index,'utf8');
 if(!/content="(?:directory-v27|tiers-v1)"/.test(html))throw Error('Expected existing review');
 fs.writeFileSync(index,html.replace('content="directory-v27"','content="tiers-v1"'));
+
+execFileSync('python',['scripts/company-access/tiers/acceptance.py',dist],{stdio:'inherit'});

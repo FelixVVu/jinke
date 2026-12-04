@@ -47,8 +47,10 @@ export class TierLayers{
   const hubIds=new Set(view.shown.filter(r=>r.tier!=='candidate').map(r=>r.hub_id).filter(Boolean));
   sync('tier-hubs',collection(hubs.filter(f=>hubIds.has(f.properties.hub_id)&&f.properties.hub_kind!=='spatial_cluster')));
   layer({id:'tier-hub-label',type:'symbol',source:'tier-hubs',minzoom:11,layout:{'text-field':['get','hub_name'],'text-font':['Noto Sans Regular'],'text-offset':[0,1.5],'text-size':11},paint:{'text-halo-color':'#fff','text-halo-width':2}},visible);
-  sync('tier-selection',collection([]),{},'init');layer({id:'tier-selected',type:'circle',source:'tier-selection',paint:{'circle-radius':12,'circle-opacity':0,'circle-stroke-color':'#203748','circle-stroke-width':2}},visible);this.highlight(this.selected,false);
+  sync('tier-selection',collection([]),{},'init');layer({id:'tier-selected',type:'circle',source:'tier-selection',paint:{'circle-radius':12,'circle-opacity':0,'circle-stroke-color':'#203748','circle-stroke-width':2}},visible||Boolean(this.inspected));this.paintSelection(this.inspected||this.rows.get(this.selected),false);
  }
- highlight(id,pan=true){const r=this.rows?.get(id);this.selected=r?.id;this.map.getSource('tier-selection')?.setData(collection(r?[feature(r)]:[]));if(r&&pan)this.map.easeTo({center:[r.longitude,r.latitude],zoom:Math.max(this.map.getZoom(),15),duration:450});}
+ highlight(id,pan=true){this.inspected=null;this.paintSelection(this.rows?.get(id),pan);}
+ inspect(r){this.inspected=Number.isFinite(r?.longitude)&&Number.isFinite(r?.latitude)&&r.kind!=='address'?r:null;this.paintSelection(this.inspected,true);}
+ paintSelection(r,pan){this.selected=r?.id;if(this.map.getLayer('tier-selected'))this.map.setLayoutProperty('tier-selected','visibility',r?'visible':'none');this.map.getSource('tier-selection')?.setData(collection(r?[feature(r)]:[]));if(r&&pan)this.map.easeTo({center:[r.longitude,r.latitude],zoom:Math.max(this.map.getZoom(),15),duration:450});}
  highlightCandidate(r){this.highlight(r.id);}
 }
