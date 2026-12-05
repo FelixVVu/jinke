@@ -2,6 +2,7 @@
 import asyncio
 import functools
 import hashlib
+import json
 import http.server
 import os
 from pathlib import Path
@@ -27,7 +28,7 @@ CASES = [
     (('NVIDIA','英伟达'), 'office-6416a1738f6ca3e36b50c291','英伟达半导体科技(上海)有限公司','可靠地图标注'),
 ]
 
-async def check(url, cache):
+async def check(url, cache, workplaces):
     async with async_playwright() as pw:
         browser=await pw.chromium.launch(executable_path=os.environ.get('JINKE_CHROMIUM') or shutil.which('chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
         page=await browser.new_page(viewport={'width':1500,'height':1000})
@@ -61,7 +62,30 @@ async def check(url, cache):
             await page.locator('[data-limit="all"]').click()
             for k,n in [('verified',9),('mapped',698),('candidate',780)]:
                 await expect(page.locator('#tier-count-'+k)).to_have_text(str(n))
+            # Before the first search, verify the default-on source, its clusters and each
+            # priority workplace. Click a real rendered circle using the browser mouse.
+            await expect(page.locator('#tier-count-workplace')).to_have_text('32')
+            workplace_box=page.locator('#companyAccess label').filter(has=page.locator('#tier-count-workplace')).locator('input')
+            await expect(workplace_box).to_be_checked()
+            await page.wait_for_function("window.__acceptanceMap?.getLayer('tier-workplace-point') && window.__acceptanceMap.getSource('tier-workplace')?.loaded()",timeout=90000)
+            sites=await page.evaluate("async()=> (await window.__acceptanceMap.getSource('tier-workplace').getData()).features")
+            assert len(sites)==32
+            assert await page.evaluate("window.__acceptanceMap.getSource('tier-workplace').serialize().cluster")
+            for name in ['中芯国际','上海华虹（集团）有限公司','上海华虹宏力半导体制造有限公司','上海华力']:
+                record=next(r for r in workplaces if r['company_name']==name)
+                pin=next(f for f in sites if f['properties']['id']==record['id'])
+                assert pin['geometry']['coordinates']==[record['longitude'],record['latitude']]
+            smic=next(r for r in workplaces if r['company_name']=='中芯国际')
+            await page.evaluate("p=>window.__acceptanceMap.jumpTo({center:p,zoom:16})",[smic['longitude'],smic['latitude']])
+            await page.wait_for_function("""id=>window.__acceptanceMap.queryRenderedFeatures({layers:['tier-workplace-point']}).some(f=>f.properties.id===id)""",arg=smic['id'],timeout=60000)
+            xy=await page.evaluate("""p=>{const m=window.__acceptanceMap,q=m.project(p),b=m.getCanvas().getBoundingClientRect();return [b.left+q.x,b.top+q.y]}""",[smic['longitude'],smic['latitude']])
+            await page.mouse.click(*xy)
+            card=page.locator(f'[data-company-id="{smic["id"]}"]')
+            await expect(card).to_contain_text('园区代表点')
+            await expect(card).to_contain_text('总部办公、设计与制造')
+            await page.locator('.company-drawer-close').click()
             await page.locator('[data-limit="10"]').click()
+            await expect(page.locator('#tier-count-workplace')).to_have_text('3')
             for box in await page.locator('#companyAccess fieldset input').all():await box.uncheck()
             master=page.locator('#showCompanyOffices');await master.uncheck()
             await page.locator('#companyInventorySearch').click()
@@ -75,6 +99,9 @@ async def check(url, cache):
                     await card.click()
                     await expect(card).to_have_attribute('aria-pressed','true')
                     await expect(master).not_to_be_checked()
+            for query in ['Hua Hong Grace','Shanghai Huali','SMIC','华虹集团']:
+                await field.fill(query)
+                await expect(page.locator('[data-company-id^="workplace-"][data-match="name"]').first).to_contain_text('有据企业工作地点')
             await field.fill('华虹')
             await expect(page.locator('[data-match="address"]').first).to_contain_text('地址 / 地区匹配')
             await field.fill('AMD')
@@ -100,4 +127,4 @@ if __name__=='__main__':
         cache=Path(os.environ.get('JINKE_ACCEPTANCE_CACHE',tmp));cache.mkdir(exist_ok=True)
         with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=dist)) as server:
             threading.Thread(target=server.serve_forever,daemon=True).start()
-            asyncio.run(check(f'http://127.0.0.1:{server.server_port}/',cache))
+            asyncio.run(check(f'http://127.0.0.1:{server.server_port}/',cache,json.loads((dist/'data/company-access-review/tiers/workplaces.json').read_text())))

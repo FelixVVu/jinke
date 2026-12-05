@@ -50,6 +50,11 @@ export class CompanyDrawer {
       const candidate=office.kind==='candidate';
       text(card,'span',office.tier?(labels[office.tier]+(office.tier==='candidate'&&office.amap_poi_id?' · '+candidateStatusLabel(office):'')):candidate?candidateStatusLabel(office):office.kind==='address'?'官网列址 · 未上图':'已批准办公室','company-review-badge');
       text(card,'span',`${office.district||'Unknown district'} · ${office.provider?office.provider+' · '+(office.provider_type||'来源标注'):candidate?'AMap地点，尚未批准为办公室':confidence[office.location_confidence]||office.location_confidence}`,'company-office-meta');
+      if(office.kind==='workplace'){
+        const precision={building:'楼栋级（不定位到楼层）',address:'经营门牌级',campus:'园区代表点（不指定楼栋）'};
+        text(card,'span','定位：'+precision[office.location_precision]+' · 最早 '+office.reach_minutes[0]+' 分钟','company-office-meta');
+        text(card,'span','按工作地点单列，不计入办公室数量','company-office-meta');
+      }
       if(candidate){
         card.classList.add('company-candidate-card');
         const minutes=this.limit==='all'?50:this.limit;
@@ -64,6 +69,11 @@ export class CompanyDrawer {
       card.addEventListener('click',()=>{this.selected=office.id;for(const child of this.list.children)child.setAttribute('aria-pressed','false');card.setAttribute('aria-pressed','true');candidate?this.onCandidate(office):this.onHighlight(office.id,office);});
       this.list.append(card);
       if(office.provider&&office.source_url){const src=text(this.list,'a','查看来源 ↗','company-review-link');src.href=office.source_url;src.target='_blank';src.rel='noopener';}
+      if(office.kind==='workplace'){
+        for(const link of [...office.sources.slice(1),...(office.anchor_source?[{url:office.anchor_source,title:'定位依据：'+office.anchor_label}]:[])]){
+          const a=text(this.list,'a',link.title+' ↗','company-review-link');a.href=link.url;a.target='_blank';a.rel='noopener';
+        }
+      }
       if(candidate&&office.amap_poi_id){const a=text(this.list,'a',office.locked?'查看已锁定决定与证据 ↗':'定位后进入审核 ↗','company-review-link');a.href=reviewCandidateHref(office.amap_poi_id);a.target='_blank';a.rel='noopener';}
     }
   }

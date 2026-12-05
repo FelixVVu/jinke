@@ -1,5 +1,5 @@
-export const labels={verified:'已核实办公室',mapped:'可靠地图标注',candidate:'未核实候选'};
-export const colors={verified:'#12635d',mapped:'#b63d58',candidate:'#976717'};
+export const labels={verified:'已核实办公室',mapped:'可靠地图标注',workplace:'有据企业工作地点',candidate:'未核实候选'};
+export const colors={verified:'#12635d',mapped:'#b63d58',workplace:'#4d55a3',candidate:'#976717'};
 const keys=Object.keys(labels);
 export function tierInventory(base,osm,ov,refs,cached){
  const allowed=new Set(refs), candidates=cached.filter(r=>allowed.has(r.id));

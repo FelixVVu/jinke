@@ -12,6 +12,10 @@ Use the three checkboxes in Company Access. Verified and mapped start on; candid
 
 **v31.** Review Explore uses the attributed OpenFreeMap vector basemap without a key. AMD’s [corporate locations directory](https://www.amd.com/en/corporate/locations.html) lists three Pudong addresses. The Boyun Road office is mapped at doorplate precision using consistent existing points at No. 2, Puruan Building; the other official addresses are searchable without a pin. Current layers: 9 verified, 698 mapped and 780 candidates. All 1,199 historical candidate search records remain accessible in their original review context.
 
+**v32 workplace layer.** The default map now shows additional supported operating sites in purple. Click a point or numbered cluster for details. Each point separates the evidence that the employer operates there, the facility's use, and whether the coordinates identify a building, street address or campus. A campus point represents the site and does not locate an office suite, entrance, or every part of the campus. The selected reach counts its representative point using the same cumulative polygons. Workplace counts at 10/20/30/40/50 minutes are **3 / 16 / 31 / 31 / 32**, in addition to the existing office layer. Different staffed locations of one employer may count separately.
+
+The offline pass uses the frozen 284 quarantine dossiers. Explicit source and location bindings support 32 sites from 31 dossiers; five additional POIs refer to those sites and add no count. The other 248 produced no additional supported pin in this pass. An old decision or conflicting POI remains intact even when a separately evidenced site appears at a different address. No general location search, economic input or public acquisition workflow participates.
+
 From the repo root run (packaging requires Python Playwright, Chromium and curl; `JINKE_CHROMIUM` optionally selects the browser):
 
     node scripts/company-access/tiers/build.mjs CACHE REVIEW_DATA HISTORICAL_LEDGERS OUTPUT

@@ -1,4 +1,5 @@
 // Review overlay only. Refuse any other checkout, edition or unsealed projection.
+import {buildWorkplaces} from '../workplaces/build.mjs';
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';import path from 'node:path';
 import {sha256} from '../common.mjs';
@@ -19,4 +20,5 @@ const index=path.join(dist,'index.html'),html=fs.readFileSync(index,'utf8');
 if(!/content="(?:directory-v27|tiers-v1)"/.test(html))throw Error('Expected existing review');
 fs.writeFileSync(index,html.replace('content="directory-v27"','content="tiers-v1"'));
 
+buildWorkplaces(dist,path.join(batch,'../workplace-audit'));
 execFileSync('python',['scripts/company-access/tiers/acceptance.py',dist],{stdio:'inherit'});

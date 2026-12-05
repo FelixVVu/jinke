@@ -502,7 +502,7 @@ let officeEmploymentLoadState = 'loading';
 let officeDensityData;
 let officeDensityLoadState = 'loading';
 // Company inventory is intentionally not loaded in this scaffolding release.
-let tierRows=[], enabledTiers=new Set(['verified','mapped']), tierSnapshot;
+let tierRows=[], enabledTiers=new Set(['verified','mapped','workplace']), tierSnapshot;
 let companyAccessOutput = null;
 let companyAccessLayers;
 let companyDrawer;
@@ -815,7 +815,7 @@ function applyMapState() {
   if(tierMode){
     if(companyDrawer)companyDrawer.tierMode=true;
     tierSnapshot=tierView(tierRows,state.limit,enabledTiers);
-    if(tierRows.length)byId('companyAccessStatus').textContent='当前范围：'+(tierSnapshot.groups.mapped.length+tierSnapshot.groups.verified.length)+' 处办公室（核实 + 地图标注），候选地点另列。';
+    if(tierRows.length)byId('companyAccessStatus').textContent='当前范围：'+(tierSnapshot.groups.mapped.length+tierSnapshot.groups.verified.length)+' 处办公室；另有 '+tierSnapshot.groups.workplace.length+' 处有据工作地点（独立计数）。';
     for(const [k,rows] of Object.entries(tierSnapshot.groups)){const el=byId('tier-count-'+k);if(el)el.textContent=String(rows.length);}
     companyAccessLayers?.setView(tierSnapshot,enabledTiers,showCompanyOffices,[state.limit,...enabledTiers,showCompanyOffices,tierRows.length].join(':'),companyAccessOutput?.hubs.features);
   }else{
@@ -1915,7 +1915,8 @@ Promise.all([
           if(tierMode){
             const fetchTier=async n=>{const res=await fetch(assetUrl('data/company-access-review/tiers/'+n+'.json'));if(!res.ok)throw Error('Missing tier projection');return res.json();};
             tierRows=tierInventory(companyAccessOutput,...await Promise.all(['osm','overture','candidate-refs'].map(fetchTier)),companyCandidates);
-            const directory=companyDirectory(tierRows,companyCandidates,areas);
+            const workplaces=await fetchTier('workplaces');
+            const directory=companyDirectory([...tierRows,...workplaces],companyCandidates,areas);
             tierRows=directory.mapRows;
             ensureCompanyDrawer();
             companyDrawer.tierMode=true;
