@@ -12,8 +12,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   screen:
+    # v1.0 inventory freeze: do not contact acquisition providers.
     if: >-
-      github.repository == 'FelixVVu/jinke' && github.run_attempt == 1 &&
+      false && github.repository == 'FelixVVu/jinke' && github.run_attempt == 1 &&
       github.ref == 'refs/heads/review/company-access-scaffold'
     runs-on: ubuntu-latest
     timeout-minutes: 5

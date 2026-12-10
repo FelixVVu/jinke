@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   sealed-edition:
-    if: github.repository == 'FelixVVu/jinke' && github.run_attempt == 1
+    # v1.0 inventory freeze
+    if: false && github.repository == 'FelixVVu/jinke' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

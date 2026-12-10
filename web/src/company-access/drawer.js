@@ -1,82 +1,73 @@
 import {labels} from './tiers.js';
-import {auditGroup} from './identity-audit.js';
+import {industryLabel} from './overview.js';
 import {buildSearch,matchLabels,createCompanySearchIndex} from './search.js';
-import {candidateStatusLabel,reviewCandidateHref} from './candidate-search.js';
-const confidence={verified:'Verified physical office',building:'Reviewed mapped office',address:'Corroborated office address',approximate:'Approximate location'};
-export function searchOffices(offices,query){
-  return createCompanySearchIndex(offices)(query);
-}
-/** Dedicated map overlay; only the list scrolls. Provider text is never HTML. */
+import {candidateStatusLabel} from './candidate-search.js';
+export const searchOffices=(offices,query)=>createCompanySearchIndex(offices)(query);
+const safeLink=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:null;}catch{return null;}};
+const precision={building:'楼栋级 · Building',address:'经营门牌级 · Street address',campus:'园区代表点 · Campus'};
+const typeTitle={verified:'Verified office',mapped:'Mapped office',candidate:'Unverified candidate',workplace:'Supported workplace'};
+const pageSize=35;
 export class CompanyDrawer {
   constructor({root,onHighlight=()=>{},onCandidate=()=>{},onClose=()=>{}}){
-    this.onHighlight=onHighlight;this.onCandidate=onCandidate;this.onClose=onClose;this.offices=[];this.inventory=[];this.candidates=[];
+    Object.assign(this,{onHighlight,onCandidate,onClose,offices:[],inventory:[],candidates:[]});
     const doc=root.ownerDocument;
     this.element=doc.createElement('aside');this.element.className='company-drawer';this.element.hidden=true;
-    this.element.setAttribute('role','dialog');this.element.setAttribute('aria-label','Company office details');
-    this.element.innerHTML=`<header><div><p class="company-drawer-eyebrow">COMPANY ACCESS · REVIEW</p><h2 id="companyDrawerHeading"></h2></div><button type="button" aria-label="Close company details" class="company-drawer-close">×</button></header><div class="company-drawer-search"><label for="companyDrawerSearch">Find a company</label><input id="companyDrawerSearch" type="search" placeholder="Company, address or district" autocomplete="off"><p class="company-drawer-count" role="status" aria-live="polite"></p></div><div class="company-drawer-list"></div><footer>Identified offices in a limited pilot. Missing inventory does not mean no offices.</footer>`;
+    this.element.setAttribute('role','dialog');this.element.setAttribute('aria-labelledby','companyDrawerHeading');
+    this.element.innerHTML=`<header><div><p class="company-drawer-eyebrow">COMPANY ACCESS</p><h2 id="companyDrawerHeading"></h2></div><button type="button" aria-label="Close company details" class="company-drawer-close">×</button></header><div class="company-drawer-search"><label for="companyDrawerSearch">Search the full directory</label><input id="companyDrawerSearch" type="search" placeholder="Company or address · 公司名称或地址" autocomplete="off" enterkeyhint="search"><p class="company-drawer-count" role="status" aria-live="polite"></p></div><div class="company-drawer-list"></div><footer>Search includes locations beyond the selected reach. Candidates are not offices.</footer>`;
     root.append(this.element);
-    this.heading=this.element.querySelector('h2');this.input=this.element.querySelector('input');this.list=this.element.querySelector('.company-drawer-list');this.count=this.element.querySelector('.company-drawer-count');
-    this.input.placeholder='公司 / SMIC / 华虹 / SAP / NVIDIA';
-    const quick=doc.createElement('div');quick.className='company-search-shortcuts';
-    for(const name of ['中芯国际','华虹','环旭','豪威']){const button=doc.createElement('button');button.type='button';button.textContent=name;button.addEventListener('click',()=>{this.input.value=name;this.render();});quick.append(button);}
-    this.input.parentNode.append(quick);
-    this.element.querySelector('button').addEventListener('click',()=>this.close());
-    this.input.addEventListener('input',()=>this.render());
+    this.heading=this.element.querySelector('h2');this.input=this.element.querySelector('input');this.list=this.element.querySelector('.company-drawer-list');this.count=this.element.querySelector('.company-drawer-count');this.dismiss=this.element.querySelector('button');
+    this.dismiss.addEventListener('click',()=>this.close());
+    this.input.addEventListener('input',()=>{this.cap=pageSize;this.list.scrollTop=0;this.render();});
     this.element.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();this.close();}});
   }
   setInventory(offices,candidates){this.inventory=offices;this.candidates=candidates;this.search=buildSearch([...offices,...candidates]);}
   open(selection){
     if(this.element.hidden)this.previousFocus=this.element.ownerDocument.activeElement;
-    this.browse=selection.kind==='inventory';
-    this.offices=['cluster','inventory'].includes(selection.kind)?selection.offices:[selection];this.selected=selection.kind==='cluster'?null:selection.id;
-    this.heading.textContent=selection.kind==='cluster'?`${this.offices.length} offices in this cluster`:'Office details';
-    if(selection.tier)this.heading.textContent=labels[selection.tier]+(selection.kind==='cluster'?' · '+this.offices.length+' 个地点':' · 地点详情');
-    this.input.value='';this.element.hidden=false;this.render();this.input.focus({preventScroll:true});
+    this.browse=selection.kind==='inventory';this.cluster=selection.kind==='cluster';this.activeTier=selection.tier;this.cap=pageSize;
+    this.element.querySelector('label').textContent=this.cluster?'Find a company in this cluster':'Search the full directory';
+    this.offices=['cluster','inventory'].includes(selection.kind)?selection.offices:[selection];
+    this.selected=selection.kind==='cluster'?null:selection.id;
+    this.heading.textContent=this.browse?'Company directory':selection.kind==='cluster'?this.offices.length+' locations in this cluster':'Location details';
+    this.clusterSearch=this.cluster?buildSearch(this.offices):null;
+    this.input.value='';this.element.hidden=false;this.render();this.list.scrollTop=0;
+    (this.browse?this.input:this.dismiss).focus({preventScroll:true});
   }
   render(){
-    const searching=this.input.value.trim()||this.browse;
-    const hits=searching?(this.search||buildSearch(this.offices))(this.input.value):this.offices.map(record=>({record}));
+    const query=this.input.value.trim(), searching=query||this.browse;
+    const hits=searching?(this.clusterSearch||this.search||buildSearch(this.offices))(query):this.offices.map(record=>({record}));
+    // Within the same kind of match, lead with persistent supported locations.
+    if(searching)hits.sort((a,b)=>(a.rank??0)-(b.rank??0)||Number(!a.record.tier||a.record.tier==='candidate')-Number(!b.record.tier||b.record.tier==='candidate'));
     const doc=this.element.ownerDocument;
-    this.count.textContent=(searching?'全部名录 · ':'')+hits.length+' 条结果'+(this.input.value.trim()?' · '+hits.filter(h=>h.kind==='name').length+' 条名称匹配':'')+(hits.length>60?' · 显示前60条，请搜索缩小范围':'');
+    const text=(parent,tag,value,cls)=>{const el=doc.createElement(tag);el.textContent=value;if(cls)el.className=cls;parent.append(el);return el;};
+    const names=hits.filter(h=>h.kind==='name').length;
+    this.count.textContent=(searching?(this.cluster?'This cluster · ':'Full directory · '):'')+hits.length+' '+(hits.length===1?'location':'locations')+(query?' · '+names+(names===1?' name match':' name matches'):'');
     this.list.replaceChildren();
-    const text=(parent,tag,value,className)=>{const e=doc.createElement(tag);e.textContent=value;if(className)e.className=className;parent.append(e);return e;};
-    if(!hits.length)text(this.list,'p','No matching offices. Try a different name or address.','company-drawer-empty');
-    let previousGroup=null;
-    for(const {record:office,kind} of hits.slice(0,60)){
-      const group=auditGroup(office);if(searching&&group!==previousGroup){text(this.list,'h3',group,'company-entity-heading');previousGroup=group;}
-      const card=doc.createElement('button');card.type='button';card.className='company-office-card';card.setAttribute('aria-pressed',String(this.selected===office.id));
-      card.dataset.companyId=office.id;card.dataset.match=kind||'';if(kind)text(card,'span',matchLabels[kind],'company-office-meta');
-      text(card,'strong',office.company_name,'company-office-name');text(card,'span',office.address||'Address not supplied','company-office-address');
-      const candidate=office.kind==='candidate';
-      text(card,'span',office.tier?(labels[office.tier]+(office.tier==='candidate'&&office.amap_poi_id?' · '+candidateStatusLabel(office):'')):candidate?candidateStatusLabel(office):office.kind==='address'?'官网列址 · 未上图':'已批准办公室','company-review-badge');
-      text(card,'span',`${office.district||'Unknown district'} · ${office.provider?office.provider+' · '+(office.provider_type||'来源标注'):candidate?'AMap地点，尚未批准为办公室':confidence[office.location_confidence]||office.location_confidence}`,'company-office-meta');
-      if(office.kind==='workplace'){
-        const precision={building:'楼栋级（不定位到楼层）',address:'经营门牌级',campus:'园区代表点（不指定楼栋）'};
-        text(card,'span','定位：'+precision[office.location_precision]+' · 最早 '+office.reach_minutes[0]+' 分钟','company-office-meta');
-        text(card,'span','按工作地点单列，不计入办公室数量','company-office-meta');
-      }
-      if(candidate){
-        card.classList.add('company-candidate-card');
-        const minutes=this.limit==='all'?50:this.limit;
-        text(card,'span',office.reach_minutes.includes(minutes)?`在当前${minutes}分钟范围内 · 不计入办公室数量`:`当前范围外 · 最早${office.reach_minutes[0]||'未进入50'}分钟 · 不计入办公室数量`,'company-office-meta');
-        if(office.validation_status==='quarantined')text(card,'span',`隔离原因：${office.validation_reasons.join(' / ')}`,'company-office-meta');
-        if(office.identity_audit){const a=office.identity_audit;text(card,'span',a.kind,'company-office-meta');if(a.official_address)text(card,'span',`官方地址（非坐标修正）：${a.official_address}`,'company-office-meta');text(card,'span',`定位未确认 · ${a.flags.join(' / ')}${a.related.some(r=>r.reason==='POSSIBLE_DUPLICATE')?' · 存在疑似重复POI':''}`,'company-office-meta');}
-        if(office.priority_evidence){text(card,'span',office.priority_evidence.finding,'company-office-meta');text(card,'span',office.priority_evidence.action,'company-office-meta');}
-      }
-      // Canonical pipeline only supplies these fields with supporting evidence.
-      if(office.building_name)text(card,'span',office.building_name,'company-office-meta');
-      if(office.sector)text(card,'span',office.sector,'company-office-meta');
-      card.addEventListener('click',()=>{this.selected=office.id;for(const child of this.list.children)child.setAttribute('aria-pressed','false');card.setAttribute('aria-pressed','true');candidate?this.onCandidate(office):this.onHighlight(office.id,office);});
+    if(!hits.length)text(this.list,'p','No matches. Try the Chinese name, an English alias, or a street address.','company-drawer-empty');
+    for(const {record:r,kind} of hits.slice(0,this.cap)){
+      const card=doc.createElement('button');card.type='button';card.className='company-office-card';card.dataset.companyId=r.id;card.dataset.match=kind||'';card.dataset.tier=r.tier||r.kind||'mapped';card.setAttribute('aria-pressed',String(this.selected===r.id));
+      const candidate=r.kind==='candidate',t=r.tier||(candidate?'candidate':null);
+      text(card,'strong',r.company_name,'company-office-name');
+      text(card,'span',r.address||'Street address not supplied','company-office-address');
+      const badge=t?typeTitle[t]+' · '+labels[t]:r.kind==='address'?'官网列址 · 未上图':'Identified office';
+      text(card,'span',badge+(candidate?' · '+candidateStatusLabel(r):''),'company-review-badge');
+      const reach=r.reach_minutes||[],n=this.limit==='all'?50:Number(this.limit);
+      const meta=[r.district,reach.length?(reach.includes(n)?'From '+reach[0]+' min':'Outside selected reach · from '+reach[0]+' min'):null,r.building_name,industryLabel(r)];
+      if(r.kind==='workplace')meta.push(r.facility_type,precision[r.location_precision]);
+      text(card,'span',meta.filter(Boolean).join(' · '),'company-office-meta');
+      if(kind)text(card,'span',matchLabels[kind],'company-match-label');
+      if(r.kind==='address'){card.setAttribute('aria-label',r.company_name+' · Published address only');}
+      card.addEventListener('click',()=>{this.selected=r.id;this.list.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');card.setAttribute('aria-pressed','true');candidate?this.onCandidate(r):this.onHighlight(r.id,r);});
       this.list.append(card);
-      if(office.provider&&office.source_url){const src=text(this.list,'a','查看来源 ↗','company-review-link');src.href=office.source_url;src.target='_blank';src.rel='noopener';}
-      if(office.kind==='workplace'){
-        for(const link of [...office.sources.slice(1),...(office.anchor_source?[{url:office.anchor_source,title:'定位依据：'+office.anchor_label}]:[])]){
-          const a=text(this.list,'a',link.title+' ↗','company-review-link');a.href=link.url;a.target='_blank';a.rel='noopener';
-        }
-      }
-      if(candidate&&office.amap_poi_id){const a=text(this.list,'a',office.locked?'查看已锁定决定与证据 ↗':'定位后进入审核 ↗','company-review-link');a.href=reviewCandidateHref(office.amap_poi_id);a.target='_blank';a.rel='noopener';}
+      const href=safeLink(r.source_url);
+      if(href&&!searching&&this.offices.length===1){const src=text(this.list,'a','Location source ↗','company-review-link');src.href=href;src.target='_blank';src.rel='noopener';}
     }
+    if(hits.length>this.cap){const more=text(this.list,'button','Show '+Math.min(pageSize,hits.length-this.cap)+' more','company-more');more.type='button';more.onclick=()=>{const start=this.cap;this.cap+=pageSize;this.render();this.list.querySelectorAll('.company-office-card')[start]?.focus({preventScroll:true});};}
   }
-  sync(limit,visible){if((this.limit!==limit||!visible)&&!(this.tierMode&&(this.browse||this.input.value.trim())))this.close();this.limit=limit;}
-  close(){const wasOpen=!this.element.hidden;this.element.hidden=true;this.onClose();if(wasOpen&&this.previousFocus?.isConnected)this.previousFocus.focus({preventScroll:true});}
+  mapOffset(){
+    if(this.element.hidden)return [0,0];
+    const map=this.element.parentElement.getBoundingClientRect(),drawer=this.element.getBoundingClientRect();
+    return drawer.width>=map.width-2?[0,-(map.bottom-drawer.top)/2]:[-(map.right-drawer.left)/2,0];
+  }
+  sync(limit,visible){const changed=this.limit!==limit;this.limit=limit;if(this.element.hidden)return;if(this.tierMode&&!this.cluster&&(this.browse||this.input.value.trim())){if(changed)this.render();}else if(changed||!visible)this.close();}
+  close(){if(this.element.hidden)return;this.element.hidden=true;this.onClose();if(this.previousFocus?.isConnected)this.previousFocus.focus({preventScroll:true});}
 }

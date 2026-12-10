@@ -1,3 +1,4 @@
+import {renderOverview} from './company-access/overview.js';
 import {companyDirectory} from './company-access/directory.js';
 import {TierLayers,tierInventory,tierView,labels,colors} from './company-access/tiers.js';
 import { CompanyDrawer } from './company-access/drawer.js';
@@ -106,7 +107,8 @@ const cartoAttribution =
 const esriAttribution =
   'Tiles © <a href="https://www.esri.com/">Esri</a> and its data providers';
 
-const tierMode=document.querySelector('meta[name="jinke-company-review"]')?.content==='tiers-v1';
+const releaseMode=document.querySelector('meta[name="jinke-company-access"]')?.content==='1.0';
+const tierMode=releaseMode||document.querySelector('meta[name="jinke-company-review"]')?.content==='tiers-v1';
 const basemaps = {
   transit: {
     attribution: '© OpenStreetMap contributors',
@@ -810,12 +812,12 @@ function setPaintProperty(layerId, property, value) {
 
 function applyMapState() {
   renderState();
-  renderCompanyPanel(document, companyAccessOutput, state.limit);
+  if (!tierMode) renderCompanyPanel(document, companyAccessOutput, state.limit);
   companyDrawer?.sync(state.limit, showCompanyOffices);
   if(tierMode){
     if(companyDrawer)companyDrawer.tierMode=true;
     tierSnapshot=tierView(tierRows,state.limit,enabledTiers);
-    if(tierRows.length)byId('companyAccessStatus').textContent='当前范围：'+(tierSnapshot.groups.mapped.length+tierSnapshot.groups.verified.length)+' 处办公室；另有 '+tierSnapshot.groups.workplace.length+' 处有据工作地点（独立计数）。';
+    if(tierRows.length)renderOverview(document,tierRows,state.limit,companyAccessOutput.hubs.features);
     for(const [k,rows] of Object.entries(tierSnapshot.groups)){const el=byId('tier-count-'+k);if(el)el.textContent=String(rows.length);}
     companyAccessLayers?.setView(tierSnapshot,enabledTiers,showCompanyOffices,[state.limit,...enabledTiers,showCompanyOffices,tierRows.length].join(':'),companyAccessOutput?.hubs.features);
   }else{
@@ -1488,7 +1490,8 @@ function restoreCustomLayers() {
   if (!companyAccessLayers) {
     companyAccessLayers = new (tierMode?TierLayers:CompanyAccessLayers)(map, office => {
       companyDrawer.open(office);
-    });
+      if(tierMode && office.kind!=='cluster') companyAccessLayers.inspect(office);
+    },()=>companyDrawer.mapOffset());
   }
   bindLayerHandlerOnce(map, 'click', 'station-circle', handleStationClick);
   applyMapState();
@@ -1894,53 +1897,68 @@ Promise.all([
       areas = reachData;
       if (tierMode || ['pilot-1','approved-pilots'].includes(document.querySelector('meta[name="jinke-company-review"]')?.content)) {
         try {
+          let directory;
+          if(releaseMode){
+            const response=await fetch(assetUrl('data/company-access-v1.json'));
+            if(!response.ok)throw Error('Directory unavailable');
+            const d=await response.json();
+            if(d.version!=='1.0'||!Array.isArray(d.records)||new Set(d.records.map(r=>r.id)).size!==d.records.length)throw Error('Invalid directory');
+            directory={records:d.records,mapRows:d.records.filter(r=>r.tier)};
+            companyAccessOutput={hubs:d.hubs};
+          }else{
           companyAccessOutput = await loadCompanyReview({ enabled: true, areas, fetchJson: async name => {
             const response = await fetch(assetUrl(`data/company-access-review/${name}`));
             if (!response.ok) throw new Error('Review inventory unavailable');
             return response.json();
           }});
+          }
           showCompanyOffices = true;
           byId('showCompanyOffices').checked = true;
           byId('companyAccess').open = true;
           byId('companySamplingCoverage').href = assetUrl('data/company-access-review/sampling-coverage.svg');
-          byId('companySamplingCoverage').hidden = false;
+          byId('companySamplingCoverage').hidden = tierMode;
           byId('companyReviewConsole').href = assetUrl('company-review.html');
-          byId('companyReviewConsole').hidden = false;
+          byId('companyReviewConsole').hidden = tierMode;
           byId('companyInventorySearch').hidden = false;
-          try{
+          if(!releaseMode)try{
             const response=await fetch(assetUrl('data/company-access-review/candidate-search.json'));
             if(!response.ok)throw Error('Candidate search unavailable');
             companyCandidates=validateCandidateSearch(await response.json());
           }catch{byId('companyInventorySearch').textContent='Search approved offices · candidate index unavailable';}
           if(tierMode){
+            if(!releaseMode){
             const fetchTier=async n=>{const res=await fetch(assetUrl('data/company-access-review/tiers/'+n+'.json'));if(!res.ok)throw Error('Missing tier projection');return res.json();};
             tierRows=tierInventory(companyAccessOutput,...await Promise.all(['osm','overture','candidate-refs'].map(fetchTier)),companyCandidates);
             const workplaces=await fetchTier('workplaces');
-            const directory=companyDirectory([...tierRows,...workplaces],companyCandidates,areas);
+            directory=companyDirectory([...tierRows,...workplaces],companyCandidates,areas);
+            }
             tierRows=directory.mapRows;
             ensureCompanyDrawer();
             companyDrawer.tierMode=true;
             companyDrawer.setInventory(directory.records.filter(r=>r.kind!=='candidate'),directory.records.filter(r=>r.kind==='candidate'));
-            const box=document.createElement('fieldset');box.innerHTML='<legend>地点可信度 · 当前范围</legend>';
+            const panel=byId('companyAccess');panel.classList.add('company-release');
+            const master=byId('showCompanyOffices');master.disabled=false;master.parentNode.lastChild.textContent=' Show locations on map';
+            const search=byId('companyInventorySearch');search.textContent='Search all companies / 搜索公司';search.setAttribute('aria-haspopup','dialog');
+            const box=document.createElement('fieldset');box.className='company-filters';box.innerHTML='<legend>Location layers</legend>';
+            const captions={verified:'Verified offices',mapped:'Mapped offices',workplace:'Supported workplaces',candidate:'Unverified candidates'};
             for(const [k,title] of Object.entries(labels)){
               const label=document.createElement('label');label.className='toggle';
               const input=document.createElement('input');input.type='checkbox';input.checked=enabledTiers.has(k);
               const dot=document.createElement('span');dot.textContent='●';dot.style.color=colors[k];
               const count=document.createElement('strong');count.id='tier-count-'+k;
-              label.append(input,dot,title+' ',count);box.append(label);
-              input.onchange=()=>{input.checked?enabledTiers.add(k):enabledTiers.delete(k);applyMapState();};
+              dot.setAttribute('aria-hidden','true');label.title=title;label.append(input,dot,captions[k],count);box.append(label);
+              input.onchange=()=>{input.checked?enabledTiers.add(k):enabledTiers.delete(k);if(!input.checked&&companyDrawer.activeTier===k&&!companyDrawer.browse)companyDrawer.close();applyMapState();};
             }
-            const info=document.createElement('a');info.href=assetUrl('data/company-access-review/tiers/sources.html');info.textContent='来源、分级与许可 ↗';box.append(info);
-            byId('companyInventorySearch').before(box);
-            byId('companySamplingCoverage').hidden=true;
-            byId('companyAccessAnalytics').before(Object.assign(document.createElement('strong'),{textContent:'历史已批准名录 · 独立统计'}));
+            const info=document.createElement('a');info.href=assetUrl('data/company-access-review/tiers/sources.html');info.textContent='Sources & attribution ↗';
+            search.after(box);
+            const note=panel.querySelector('.company-access-note');note.replaceChildren('Locations, not jobs. Coverage is incomplete. ',info);
           }
           byId('companyInventorySearch').onclick = () => {
             if(!tierMode){showCompanyOffices=true;byId('showCompanyOffices').checked=true;applyMapState();}
-            const offices = selectCompanyOffices(companyAccessOutput, state.limit).features.map(f=>f.properties);
+            const offices = tierMode?[]:selectCompanyOffices(companyAccessOutput, state.limit).features.map(f=>f.properties);
             if(!tierMode)companyDrawer?.setInventory(offices,companyCandidates);
             companyDrawer?.open({kind:'inventory',offices});
-            if (companyDrawer) companyDrawer.heading.textContent = '公司与待审候选';
+            if (companyDrawer) companyDrawer.heading.textContent = 'Company directory';
           };
         } catch {
           byId('companyAccessStatus').textContent = 'Review inventory failed validation.';
@@ -1970,7 +1988,12 @@ Promise.all([
       renderState();
 
       try {
-        map = new maplibregl.Map({
+        // Tier cluster labels and their source share a lifetime. Rebuild symbol placement
+        // on basemap switches; a style diff can retain labels for a removed source.
+        const MapClass=tierMode?class extends maplibregl.Map {
+          setStyle(style, options){return super.setStyle(style,{...options,diff:false});}
+        }:maplibregl.Map;
+        map = new MapClass({
           container: 'map',
           style: withCompanyGlyphs(basemaps[state.basemap].style()),
           center: [121.597836, 31.2064028],

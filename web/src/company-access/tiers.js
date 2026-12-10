@@ -16,7 +16,7 @@ export function tierView(rows,limit,enabled){const n=limit==='all'?50:limit;
 const collection=features=>({type:'FeatureCollection',features});
 const feature=r=>({type:'Feature',id:r.id,geometry:{type:'Point',coordinates:[r.longitude,r.latitude]},properties:{id:r.id}});
 export class TierLayers{
- constructor(map,select){this.map=map;this.select=select;this.bound=new Set();this.data=new Map();this.revision=0;}
+ constructor(map,select,panOffset=()=>[0,0]){this.panOffset=panOffset;this.map=map;this.select=select;this.bound=new Set();this.data=new Map();this.revision=0;}
  setView(view,enabled,visible,key,hubs=[]){
   const m=this.map;if(!m.getStyle()||!m.getLayer('station-circle'))return;
   if(this.key!==key){this.revision++;this.key=key;}
@@ -26,11 +26,11 @@ export class TierLayers{
    else if(this.data.get(id)!==stamp)src.setData(geo);this.data.set(id,stamp);
   };
   const layer=(spec,show)=>{if(!m.getLayer(spec.id))m.addLayer(spec,'station-circle');m.setLayoutProperty(spec.id,'visibility',show?'visible':'none');};
-  for(const k of keys){
+  for(const k of ['candidate','mapped','verified','workplace']){
    const id='tier-'+k,show=visible&&enabled.has(k),rows=show?view.groups[k]:[];
    sync(id,collection(rows.map(feature)),{cluster:true,clusterRadius:42,clusterMaxZoom:14});
    for(const [suffix,isCluster] of [['cluster',true],['point',false]]){
-    const lid=id+'-'+suffix;layer({id:lid,type:'circle',source:id,filter:isCluster?['has','point_count']:['!',['has','point_count']],paint:{'circle-color':colors[k],'circle-radius':isCluster?['step',['get','point_count'],15,10,20,50,25]:6,'circle-stroke-width':k==='candidate'?2:1.5,'circle-stroke-color':k==='candidate'&&!isCluster?colors[k]:'#fff','circle-opacity':k==='candidate'&&!isCluster?0.2:0.95}},show);
+    const lid=id+'-'+suffix;layer({id:lid,type:'circle',source:id,filter:isCluster?['has','point_count']:['!',['has','point_count']],paint:{'circle-color':colors[k],'circle-radius':isCluster?['step',['get','point_count'],14,10,18,50,23]:['interpolate',['linear'],['zoom'],9,5,15,7,17,9],'circle-stroke-width':k==='candidate'?2:1.5,'circle-stroke-color':k==='candidate'&&!isCluster?colors[k]:'#fff','circle-opacity':k==='candidate'&&!isCluster?0.2:0.95}},show);
     if(!this.bound.has(lid)){
      m.on('click',lid,async e=>{const p=e.features?.[0]?.properties;if(!p||!this.visible)return;
        // When layers overlap, only the topmost rendered point/cluster handles the click.
@@ -51,6 +51,6 @@ export class TierLayers{
  }
  highlight(id,pan=true){this.inspected=null;this.paintSelection(this.rows?.get(id),pan);}
  inspect(r){this.inspected=Number.isFinite(r?.longitude)&&Number.isFinite(r?.latitude)&&r.kind!=='address'?r:null;this.paintSelection(this.inspected,true);}
- paintSelection(r,pan){this.selected=r?.id;if(this.map.getLayer('tier-selected'))this.map.setLayoutProperty('tier-selected','visibility',r?'visible':'none');this.map.getSource('tier-selection')?.setData(collection(r?[feature(r)]:[]));if(r&&pan)this.map.easeTo({center:[r.longitude,r.latitude],zoom:Math.max(this.map.getZoom(),15),duration:450});}
+ paintSelection(r,pan){this.selected=r?.id;if(this.map.getLayer('tier-selected'))this.map.setLayoutProperty('tier-selected','visibility',r?'visible':'none');this.map.getSource('tier-selection')?.setData(collection(r?[feature(r)]:[]));if(r&&pan)this.map.easeTo({center:[r.longitude,r.latitude],zoom:Math.max(this.map.getZoom(),15),offset:this.panOffset(),duration:450});}
  highlightCandidate(r){this.highlight(r.id);}
 }

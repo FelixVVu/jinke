@@ -13,8 +13,9 @@ concurrency:
 
 jobs:
   pilot:
+    # v1.0 inventory freeze: do not contact acquisition providers.
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      false && github.event_name == 'workflow_dispatch' &&
       github.repository == 'FelixVVu/jinke' &&
       github.ref == 'refs/heads/review/company-access-scaffold' &&
       github.run_attempt == 1
