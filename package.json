@@ -4,7 +4,12 @@
     "dev": "node scripts/dev-server.mjs",
     "build": "node scripts/build.mjs",
     "test": "python -m pytest -q",
-    "test:frontend": "node --test tests/frontend-map.test.mjs tests/office-employment-data.test.mjs"
+    "test:frontend": "node --test tests/*.test.mjs",
+    "company-access:build": "node scripts/company-access/build.mjs",
+    "company-access:amap": "node scripts/company-access/amap/files.mjs",
+    "company-access:review-build": "node scripts/company-access/build-review.mjs",
+    "company-access:coverage": "node scripts/company-access/discovery/workflow.mjs",
+    "company-access:buildings": "python scripts/company-access/buildings/run.py"
   },
   "dependencies": {},
   "devDependencies": {}

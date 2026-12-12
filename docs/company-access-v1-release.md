@@ -1,0 +1,9 @@
+# Company Access 1.0
+
+Frozen at 707 offices (9 verified, 698 mapped), 32 separately supported workplaces and 780 selectable candidates within 50 minutes. Search can also return historical or address-only records. Those results do not become mapped offices. Building and industry profiles count offices only. Blank industry fields remain unknown unless a specific professional register classifies the entry.
+
+**Existing restricted Review Site:** from the PR root, run `node scripts/company-access/tiers/release-v1.mjs PATH_TO_REVIEW_CHECKOUT`. The packager verifies the 34 v32 data digests, checks canonical inputs, and produces display fields only. No acquisition, geocoding, notes or evidence investigations. The separate review console retains the original historical data. Run `python scripts/company-access/tiers/acceptance.py PATH_TO_REVIEW_CHECKOUT/dist` with Playwright and Chromium; use `--live-review` for the same fixed authenticated Review Site, passing the short-lived Site token on standard input.
+
+**Prepared release build:** run `npm run build`, then `node scripts/company-access/tiers/stage-release.mjs PATH_TO_REVIEW_CHECKOUT/dist dist` in a private release workspace. This stages only the checksum-verified display directory and required attributions on the normal app. It does not copy review pages, raw history, acquisition credentials, or runtime configuration. Test using the target's existing location-search configuration. A normal GitHub Pages build never copies the restricted inventory.
+
+**Release gate:** the current AMap inventory is cleared here for the existing restricted review audience. Do not publish it to a wider audience without confirmed distribution rights, and do not substitute the Review Site's location-search configuration for production's. The production Site and merge remain untouched until the owner confirms. The manual acquisition jobs are frozen; no recurring workflow is introduced.

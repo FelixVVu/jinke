@@ -1,0 +1,101 @@
+{
+  "assessment": {
+    "cqc_labs": 467,
+    "cqc_reasons": {
+      "multiple_or_ambiguous_worksites": 4,
+      "no_precise_geocode": 14,
+      "not_unambiguous_corporate_operator": 19,
+      "outside_shanghai": 430
+    },
+    "overture_geometry_rows": 11650,
+    "overture_target_reasons": {
+      "ambiguous_worksite": 2,
+      "brand_worksite_not_independently_located": 2,
+      "excluded_professional_services": 2,
+      "no_exact_corporate_identity": 71,
+      "no_specific_cn_worksite": 6,
+      "unconfirmed_brand_identity": 16
+    },
+    "overture_target_rows": 99
+  },
+  "other_adapters": {
+    "gleif-zj.json": {
+      "headquarters_repeats_registration": 2,
+      "identity_or_site_unsuitable": 1,
+      "no_precise_geocode": 1,
+      "not_current_general_entity": 20,
+      "outside_shanghai": 145
+    },
+    "hr-aug.html": {
+      "not_corporate_office": 1,
+      "worksite_role_uncertain": 2
+    },
+    "hr-sep.html": {
+      "no_precise_geocode": 1,
+      "not_corporate_office": 2,
+      "worksite_role_uncertain": 1
+    },
+    "osm": {
+      "located": 6,
+      "no_specific_civic_address": 108,
+      "no_unambiguous_corporate_identity": 196,
+      "not_specific_office": 66,
+      "old_or_undated_map_feature": 22,
+      "other_office_type": 903
+    }
+  },
+  "geography": {
+    "target_points_by_min_reach": {
+      "10": 2,
+      "20": 2,
+      "30": 13,
+      "40": 35,
+      "50": 34,
+      "outside": 13
+    },
+    "in_reach_sample_cells": 44
+  },
+  "release": {
+    "added": 1,
+    "after": 679,
+    "bands": [
+      [
+        10,
+        82,
+        82
+      ],
+      [
+        20,
+        290,
+        290
+      ],
+      [
+        30,
+        573,
+        573
+      ],
+      [
+        40,
+        628,
+        629
+      ],
+      [
+        50,
+        678,
+        679
+      ]
+    ],
+    "before": 678,
+    "cells_after": 68,
+    "cells_before": 67,
+    "holds": [],
+    "inventory_sha256": "91d3cca30fdb8aeccf4fd39eeb35c53c5f347657fc270f2750f5d6f3708bc1b5"
+  },
+  "exact_point_projection_sha256": "ba5e834547ed356f2e3f68f6e8056df1d156e0caa009d456cb66a88876d5bccf",
+  "transfer": {
+    "rows": 11650,
+    "row_groups": 3,
+    "ranges": 5,
+    "bytes": 10329628
+  }
+}
